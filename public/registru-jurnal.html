@@ -96,30 +96,39 @@ h2{font-size:16px;margin:0 0 4px;color:var(--navy)}.muted{font-size:11px;color:v
 </div>
 <div class="rjip-view" id="rjip-view-fiscal" hidden>
 <section class="panel">
- <div class="view-intro"><div><h2>Casa de marcat</h2><div class="muted">DATECS WP-50 MX · administrare bonuri fiscale și rapoarte Z</div></div><span class="tag">Modul în configurare</span></div>
- <div class="metrics balance-metrics">
-  <div class="metric"><small>Casă de marcat</small><strong>DATECS WP-50 MX</strong><span class="muted">Conectare USB</span></div>
-  <div class="metric"><small>Driver / interfață</small><strong>DUDE</strong><span class="muted">Instalat pe calculator</span></div>
-  <div class="metric"><small>Conectare dispozitiv</small><strong class="red">Neconectat</strong><span class="muted">Casa nu este conectată momentan</span></div>
-  <div class="metric"><small>Rapoarte Z</small><strong>Import separat</strong><span class="muted">Din e-mailurile Fisco Professional</span></div>
+ <div class="view-intro"><div><h2>Casa de marcat</h2><div class="muted">Configurare și comunicare locală cu DATECS WP-50 MX</div></div><span class="tag">Configurare locală</span></div>
+ <div class="formgrid">
+  <div class="field"><label for="fiscalModel">Model casă de marcat</label><input id="fiscalModel" value="DATECS WP-50 MX" readonly></div>
+  <div class="field"><label for="fiscalInterface">Program interfață</label><select id="fiscalInterface"><option value="fisco">Fisco — API HTTP local</option><option value="dude">DUDE — integrare în curs de verificare</option></select></div>
+  <div class="field"><label for="fiscoBase">Adresă API local</label><input id="fiscoBase" value="http://127.0.0.1:4040/api/v1"></div>
+  <div class="field"><label for="fiscalDecimals">Zecimale casă</label><select id="fiscalDecimals"><option value="2">2</option><option value="3">3</option></select></div>
+  <div class="field"><label for="fiscalCashIndex">Indice numerar</label><input id="fiscalCashIndex" type="number" min="0" max="9" value="0"></div>
+  <div class="field"><label for="fiscalCardIndex">Indice card</label><input id="fiscalCardIndex" type="number" min="0" max="9" value="3"></div>
+  <div class="field"><label for="fiscalVatA">Cota TVA A (%)</label><input id="fiscalVatA" type="number" min="0" max="100.02" step="0.01" value="21"></div>
+  <div class="field"><label for="fiscalVatB">Cota TVA B (%)</label><input id="fiscalVatB" type="number" min="0" max="100.02" step="0.01" value="11"></div>
+  <div class="field"><label for="fiscalVatC">Cota TVA C (%)</label><input id="fiscalVatC" type="number" min="0" max="100.02" step="0.01" value="0"></div>
+  <div class="field"><label for="fiscalVatD">Cota TVA D (%)</label><input id="fiscalVatD" type="number" min="0" max="100.02" step="0.01" value="0"></div>
  </div>
+ <div class="actions"><button class="btn" type="button" id="saveFiscalConfig">Salvează configurarea</button><button class="btn secondary" type="button" id="testFisco">Verifică legătura</button><button class="btn secondary" type="button" id="readFiscoDevice">Citește casa</button><button class="btn secondary" type="button" id="readFiscoVat">Citește TVA din casă</button></div>
+ <div id="fiscalConnectionMsg" class="message" role="status">Conectarea nu a fost verificată. Fisco trebuie să ruleze pe calculatorul de la care este deschis RJIP, iar domeniul aplicației trebuie permis în setările Fisco.</div>
+ <div class="muted">Fisco Driver rulează local pe calculator și expune API-ul HTTP la 127.0.0.1:4040. Pentru apel din browser, adaugă domeniul exact al RJIP în HttpApiAllowedOrigins din settings.ini. Nu folosi „*” în configurarea permanentă.</div>
 </section>
 <section class="panel">
  <h2>Emiterea bonului fiscal</h2>
- <p class="muted">Aici va fi formularul de emitere directă din RJIP către DATECS, prin DUDE. Emiterea va fi activată după configurarea conexiunii cu dispozitivul.</p>
  <div class="formgrid">
-  <div class="field"><label for="fiscalDescription">Denumire produs / serviciu</label><input id="fiscalDescription" placeholder="Ex.: Servicii intervenție" disabled></div>
-  <div class="field"><label for="fiscalQty">Cantitate</label><input id="fiscalQty" type="number" value="1" min="0.001" step="0.001" disabled></div>
-  <div class="field"><label for="fiscalPrice">Preț unitar (lei)</label><input id="fiscalPrice" type="number" min="0.01" step="0.01" placeholder="0,00" disabled></div>
-  <div class="field"><label for="fiscalPayment">Modalitate de plată</label><select id="fiscalPayment" disabled><option>Numerar</option><option>Card</option></select></div>
+  <div class="field span2"><label for="fiscalDescription">Denumire produs / serviciu</label><input id="fiscalDescription" maxlength="120" placeholder="Ex.: Servicii intervenție"></div>
+  <div class="field"><label for="fiscalQty">Cantitate</label><input id="fiscalQty" type="number" value="1" min="0.001" step="0.001"></div>
+  <div class="field"><label for="fiscalPrice">Preț unitar (lei)</label><input id="fiscalPrice" type="number" min="0.01" step="0.01" placeholder="0,00"></div>
+  <div class="field"><label for="fiscalVat">Grupă TVA</label><select id="fiscalVat"><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select></div>
+  <div class="field"><label for="fiscalPayment">Modalitate de plată</label><select id="fiscalPayment"><option value="cash">Numerar</option><option value="card">Card</option></select></div>
  </div>
- <div class="actions"><button class="btn" type="button" disabled>Emitere bon fiscal — disponibilă după conectare</button></div>
- <div class="message">În această etapă nu se transmite nicio comandă către casa de marcat și nu se emite niciun bon.</div>
+ <div class="actions"><button class="btn" type="button" id="issueFiscalReceipt">Emite bon fiscal</button></div>
+ <div id="fiscalIssueMsg" class="message" role="status">Bonul va fi transmis numai după confirmarea explicită. În registru va fi salvat doar după răspunsul „printed” de la driver.</div>
 </section>
 <section class="panel">
  <h2>Import rapoarte Z — Fisco Professional</h2>
- <p class="muted">Rapoartele Z primite în format TXT vor fi preluate separat și asociate zilei corespunzătoare. Înainte de salvare, aplicația va verifica dacă încasările sunt deja înregistrate prin Oblio, pentru a evita dublarea sumelor în RJIP.</p>
- <div class="actions"><button class="btn secondary" type="button" disabled>Sincronizare rapoarte Z — configurare în pasul următor</button></div>
+ <p class="muted">Importul rapoartelor Z TXT din e-mail rămâne separat de emiterea bonurilor. Vom păstra verificarea duplicatelor față de încasările Oblio, pentru a nu dubla veniturile.</p>
+ <div class="muted">Configurarea importului automat din Gmail va fi făcută separat, cu autorizare proprie a aplicației; conectarea Gmail din ChatGPT nu este preluată automat de site.</div>
 </section>
 </div>
 <div id="editOperationModal" class="edit-modal" aria-hidden="true">
@@ -489,6 +498,47 @@ $('oblioReportFile').addEventListener('change',async e=>{
  }catch(err){$('listMsg').className='message error';$('listMsg').textContent='Nu am putut citi raportul Oblio: '+(err.message||err);}
  e.target.value='';
 });
+
+
+// Configurare și integrare Fisco locală — rulată numai din browserul calculatorului conectat.
+const FISCO_CONFIG_KEY='service-electric-rjip-fiscal-config-v1';
+function fiscalConfig(){
+ const get=id=>$(id)?.value;
+ return {provider:get('fiscalInterface')||'fisco',base:(get('fiscoBase')||'http://127.0.0.1:4040/api/v1').replace(/\\/+$/,''),decimals:Number(get('fiscalDecimals')||2),cashIndex:Number(get('fiscalCashIndex')||0),cardIndex:Number(get('fiscalCardIndex')||3),vat:{A:Number(get('fiscalVatA')||0),B:Number(get('fiscalVatB')||0),C:Number(get('fiscalVatC')||0),D:Number(get('fiscalVatD')||0)}};
+}
+function fiscalMessage(id,msg,error=false){const el=$(id);if(!el)return;el.className='message '+(error?'error':'success');el.textContent=msg;}
+function loadFiscalConfig(){
+ try{const x=JSON.parse(localStorage.getItem(FISCO_CONFIG_KEY)||'{}');const map={fiscalInterface:'provider',fiscoBase:'base',fiscalDecimals:'decimals',fiscalCashIndex:'cashIndex',fiscalCardIndex:'cardIndex',fiscalVatA:['vat','A'],fiscalVatB:['vat','B'],fiscalVatC:['vat','C'],fiscalVatD:['vat','D']};Object.entries(map).forEach(([id,key])=>{const v=Array.isArray(key)?x[key[0]]?.[key[1]]:x[key];if(v!==undefined&&$(id))$(id).value=String(v)});}catch{}
+}
+async function fiscoRequest(path,options={}){
+ const cfg=fiscalConfig();if(cfg.provider!=='fisco')throw new Error('Interfața DUDE este selectată, dar protocolul său de comunicare nu a fost încă verificat. Selectează Fisco pentru testarea API-ului documentat.');
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),35000);
+ try{const response=await fetch(cfg.base+path,{...options,signal:controller.signal,headers:{'Content-Type':'application/json',...(options.headers||{})},cache:'no-store'});const body=await response.json().catch(()=>({}));if(!response.ok||body.ok===false)throw new Error(body.error?.message||body.message||('Fisco a răspuns HTTP '+response.status));return body;}catch(e){if(e.name==='AbortError')throw new Error('Fisco nu a răspuns în 35 de secunde. Verifică driverul și starea casei înainte de orice retrimitere.');if(e instanceof TypeError)throw new Error('Nu pot accesa Fisco local. Verifică dacă rulează pe acest calculator și dacă domeniul RJIP este permis în HttpApiAllowedOrigins.');throw e;}finally{clearTimeout(timeout);}
+}
+$('saveFiscalConfig').addEventListener('click',()=>{const cfg=fiscalConfig();if(!Number.isFinite(cfg.cashIndex)||!Number.isFinite(cfg.cardIndex)||cfg.cashIndex<0||cfg.cardIndex<0){fiscalMessage('fiscalConnectionMsg','Indicii metodelor de plată trebuie să fie numere pozitive.',true);return;}localStorage.setItem(FISCO_CONFIG_KEY,JSON.stringify(cfg));fiscalMessage('fiscalConnectionMsg','Configurarea a fost salvată în acest browser. Pentru comunicare, Fisco trebuie să ruleze pe același calculator.');});
+$('testFisco').addEventListener('click',async()=>{try{fiscalMessage('fiscalConnectionMsg','Verific API-ul local Fisco…');const r=await fiscoRequest('/health');const p=r.printer||{};fiscalMessage('fiscalConnectionMsg','API Fisco funcțional. Driver: '+(r.server||'running')+'. Casa: '+(p.ready?'pregătită':(p.status||'nepregătită'))+(p.error?' · '+p.error:'')+'.');}catch(e){fiscalMessage('fiscalConnectionMsg',e.message,true);}});
+$('readFiscoDevice').addEventListener('click',async()=>{try{fiscalMessage('fiscalConnectionMsg','Citesc identificarea casei…');const r=await fiscoRequest('/device');const d=r.device||r;fiscalMessage('fiscalConnectionMsg','Casa identificată: '+(d.model||d.Model||'model necunoscut')+' · Serie: '+(d.serial||d.DeviceSerial||'—')+' · Ultimul bon: '+(d.last?.receipt_number||d.last?.document_number||'—')+'.');}catch(e){fiscalMessage('fiscalConnectionMsg',e.message,true);}});
+$('readFiscoVat').addEventListener('click',async()=>{try{const r=await fiscoRequest('/vat-rates');const v=r.vat||{};['A','B','C','D'].forEach(k=>{if(v[k]!==undefined)$('fiscalVat'+k).value=v[k]});fiscalMessage('fiscalConnectionMsg','Cotele TVA au fost citite din casa. Verifică-le și apasă „Salvează configurarea”.');}catch(e){fiscalMessage('fiscalConnectionMsg',e.message,true);}});
+$('issueFiscalReceipt').addEventListener('click',async()=>{
+ const cfg=fiscalConfig(),name=$('fiscalDescription').value.trim(),qty=Number($('fiscalQty').value),price=Number($('fiscalPrice').value),vat=$('fiscalVat').value,payment=$('fiscalPayment').value;
+ if(cfg.provider!=='fisco'){fiscalMessage('fiscalIssueMsg','Emitere indisponibilă pentru DUDE până la verificarea protocolului său.',true);return;}
+ if(!name||!Number.isFinite(qty)||qty<=0||!Number.isFinite(price)||price<=0){fiscalMessage('fiscalIssueMsg','Completează denumirea, cantitatea și prețul unitar.',true);return;}
+ const amount=Math.round(qty*price*100),qtyMilli=Math.round(qty*1000);if(amount<=0||qtyMilli<=0){fiscalMessage('fiscalIssueMsg','Cantitatea sau valoarea nu este validă.',true);return;}
+ const confirmText='CONFIRMI EMITEREA BONULUI FISCAL?\\n\\n'+name+'\\n'+qty+' × '+price.toFixed(2)+' lei\\nTotal: '+(amount/100).toFixed(2)+' lei\\nPlată: '+(payment==='cash'?'Numerar':'Card')+'\\n\\nComanda va ajunge la casa fiscală.';
+ if(!window.confirm(confirmText))return;
+ const btn=$('issueFiscalReceipt');btn.disabled=true;fiscalMessage('fiscalIssueMsg','Se transmite bonul către Fisco. Nu închide pagina și nu retrimite comanda dacă răspunsul întârzie.');
+ const idempotencyKey='rjip-'+Date.now()+'-'+Math.random().toString(36).slice(2,10);
+ try{
+  const result=await fiscoRequest('/print?wait=30',{method:'POST',body:JSON.stringify({syntax:'fisco',idempotency_key:idempotencyKey,receipt:{items:[{name,price:Math.round(price*100),quantity:qtyMilli,vat}],payments:[{type:payment,amount}]}})});
+  if(result.status!=='printed'){fiscalMessage('fiscalIssueMsg','Bonul nu este confirmat ca tipărit (stare: '+(result.status||'necunoscută')+'). Nu îl retrimit automat. Verifică starea în Fisco înainte de altă comandă.',true);return;}
+  const printed=result.result||{},slip=String(printed.SlipNumber||printed.nFNum||'');if(!slip)throw new Error('Driverul a confirmat tipărirea, dar nu a returnat numărul bonului. Verifică jurnalul casei; nu retrimite.');
+  const session=(await sb.auth.getSession()).data?.session;if(!session)throw new Error('Bonul a fost tipărit cu nr. '+slip+', dar sesiunea RJIP a expirat. Înregistrează bonul manual în registru; nu retrimite.');
+  const now=new Date(),date=now.toISOString(),row={data_operatiunii:date,tip:'incasare',categorie:'Servicii și intervenții',descriere:'Încasare bon fiscal nr. '+slip+' · '+name,contraparte:null,suma:amount/100,metoda_plata:payment==='cash'?'Numerar':'Card',document_tip:'Bon fiscal',document_numar:slip,document_data:date.slice(0,10),sursa:'fisco_rjip',cheie_sursa:'fisco_rjip|'+String(printed.DeviceSerial||'')+'|'+slip,deductibilitate_pct:0,note:'Emis din RJIP prin Fisco · Z '+(printed.nZrep||'—')+' · aparat '+(printed.DeviceSerial||'—'),created_by:session.user.id,stare_verificare:'confirmata'};
+  const saved=await sb.from('operatiuni_financiare').insert(row);if(saved.error)throw new Error('Bon tipărit nr. '+slip+', dar salvarea în RJIP a eșuat: '+saved.error.message+'. Nu retrimite bonul; înregistrează-l manual.');
+  fiscalMessage('fiscalIssueMsg','Bon tipărit și înregistrat în RJIP. Nr. '+slip+' · Z '+(printed.nZrep||'—')+' · total '+(amount/100).toFixed(2)+' lei.');await load();
+ }catch(e){fiscalMessage('fiscalIssueMsg',e.message||String(e),true);}finally{btn.disabled=false;}
+});
+loadFiscalConfig();
 
 function printJournal(){
  const from=$('from').value,to=$('to').value;
