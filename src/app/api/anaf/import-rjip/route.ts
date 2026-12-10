@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
       p_courier_receipt: String(body.courierReceipt || ""),
       p_courier_date: body.courierReceiptDate || null,
       p_payment_date: paymentDate,
-      p_payment_method: paymentMethod,
+      p_payment_method: paymentMethod,\n      p_payment_document_number: String(body.supplierPaymentDocumentNumber || "").trim(),
     });
     if (error) {
       console.error("ANAF RJIP import failed", error.message);
