@@ -504,7 +504,7 @@ $('oblioReportFile').addEventListener('change',async e=>{
 const FISCO_CONFIG_KEY='service-electric-rjip-fiscal-config-v1';
 function fiscalConfig(){
  const get=id=>$(id)?.value;
- return {provider:get('fiscalInterface')||'fisco',base:(get('fiscoBase')||'http://127.0.0.1:4040/api/v1').replace(/\\/+$/,''),decimals:Number(get('fiscalDecimals')||2),cashIndex:Number(get('fiscalCashIndex')||0),cardIndex:Number(get('fiscalCardIndex')||3),vat:{A:Number(get('fiscalVatA')||0),B:Number(get('fiscalVatB')||0),C:Number(get('fiscalVatC')||0),D:Number(get('fiscalVatD')||0)}};
+ return {provider:get('fiscalInterface')||'fisco',base:(get('fiscoBase')||'http://127.0.0.1:4040/api/v1').replace(/\/+$/,''),decimals:Number(get('fiscalDecimals')||2),cashIndex:Number(get('fiscalCashIndex')||0),cardIndex:Number(get('fiscalCardIndex')||3),vat:{A:Number(get('fiscalVatA')||0),B:Number(get('fiscalVatB')||0),C:Number(get('fiscalVatC')||0),D:Number(get('fiscalVatD')||0)}};
 }
 function fiscalMessage(id,msg,error=false){const el=$(id);if(!el)return;el.className='message '+(error?'error':'success');el.textContent=msg;}
 function loadFiscalConfig(){
