@@ -20,7 +20,7 @@ h2{font-size:16px;margin:0 0 4px;color:var(--navy)}.muted{font-size:11px;color:v
 <body>
 <div class="wrap">
 <header class="head"><div><h1>Registru-jurnal</h1><div class="sub">Încasări, plăți și documente financiare · SERVICE ELECTRIC</div></div><div class="head-period">Registru financiar</div></header>
-<nav class="rjip-nav" aria-label="Secțiuni registru-jurnal"><button type="button" class="active" data-view="overview">Prezentare</button><button type="button" data-view="register">Registru</button><button type="button" data-view="operation">Adaugă operațiune</button><button type="button" data-view="balances">Solduri</button></nav>
+<nav class="rjip-nav" aria-label="Secțiuni registru-jurnal"><button type="button" class="active" data-view="overview">Prezentare</button><button type="button" data-view="register">Registru</button><button type="button" data-view="operation">Adaugă operațiune</button><button type="button" data-view="balances">Solduri</button><button type="button" data-view="fiscal">Casa de marcat</button></nav>
 <div class="rjip-view" id="rjip-view-overview">
 <div class="view-intro"><div><h2>Prezentare financiară</h2><div class="muted">Alege luna pentru a vedea totalurile și operațiunile perioadei.</div></div><div class="quick-actions"><button class="btn" type="button" data-go-view="operation">+ Adaugă operațiune</button><button class="btn secondary" type="button" data-go-view="register">Deschide registrul</button></div></div>
 <div class="period-selector"><div><label for="monthFilter">Luna raportului</label><div class="muted">Sumarul și registrul folosesc aceeași perioadă.</div></div><div class="month-picker"><button class="btn secondary" id="prevMonth" type="button" aria-label="Luna precedentă">‹</button><input id="monthFilter" type="month" aria-label="Selectează luna"><button class="btn secondary" id="nextMonth" type="button" aria-label="Luna următoare">›</button></div><div id="monthStatus" class="period-status" role="status">Se sincronizează luna selectată…</div><input id="from" type="date" aria-label="De la" hidden><input id="to" type="date" aria-label="Până la" hidden></div>
@@ -93,6 +93,34 @@ h2{font-size:16px;margin:0 0 4px;color:var(--navy)}.muted{font-size:11px;color:v
 <div id="listMsg" class="message"></div>
 </section>
 </div>
+</div>
+<div class="rjip-view" id="rjip-view-fiscal" hidden>
+<section class="panel">
+ <div class="view-intro"><div><h2>Casa de marcat</h2><div class="muted">DATECS WP-50 MX · administrare bonuri fiscale și rapoarte Z</div></div><span class="tag">Modul în configurare</span></div>
+ <div class="metrics balance-metrics">
+  <div class="metric"><small>Casă de marcat</small><strong>DATECS WP-50 MX</strong><span class="muted">Conectare USB</span></div>
+  <div class="metric"><small>Driver / interfață</small><strong>DUDE</strong><span class="muted">Instalat pe calculator</span></div>
+  <div class="metric"><small>Conectare dispozitiv</small><strong class="red">Neconectat</strong><span class="muted">Casa nu este conectată momentan</span></div>
+  <div class="metric"><small>Rapoarte Z</small><strong>Import separat</strong><span class="muted">Din e-mailurile Fisco Professional</span></div>
+ </div>
+</section>
+<section class="panel">
+ <h2>Emiterea bonului fiscal</h2>
+ <p class="muted">Aici va fi formularul de emitere directă din RJIP către DATECS, prin DUDE. Emiterea va fi activată după configurarea conexiunii cu dispozitivul.</p>
+ <div class="formgrid">
+  <div class="field"><label for="fiscalDescription">Denumire produs / serviciu</label><input id="fiscalDescription" placeholder="Ex.: Servicii intervenție" disabled></div>
+  <div class="field"><label for="fiscalQty">Cantitate</label><input id="fiscalQty" type="number" value="1" min="0.001" step="0.001" disabled></div>
+  <div class="field"><label for="fiscalPrice">Preț unitar (lei)</label><input id="fiscalPrice" type="number" min="0.01" step="0.01" placeholder="0,00" disabled></div>
+  <div class="field"><label for="fiscalPayment">Modalitate de plată</label><select id="fiscalPayment" disabled><option>Numerar</option><option>Card</option></select></div>
+ </div>
+ <div class="actions"><button class="btn" type="button" disabled>Emitere bon fiscal — disponibilă după conectare</button></div>
+ <div class="message">În această etapă nu se transmite nicio comandă către casa de marcat și nu se emite niciun bon.</div>
+</section>
+<section class="panel">
+ <h2>Import rapoarte Z — Fisco Professional</h2>
+ <p class="muted">Rapoartele Z primite în format TXT vor fi preluate separat și asociate zilei corespunzătoare. Înainte de salvare, aplicația va verifica dacă încasările sunt deja înregistrate prin Oblio, pentru a evita dublarea sumelor în RJIP.</p>
+ <div class="actions"><button class="btn secondary" type="button" disabled>Sincronizare rapoarte Z — configurare în pasul următor</button></div>
+</section>
 </div>
 <div id="editOperationModal" class="edit-modal" aria-hidden="true">
  <section class="edit-dialog" role="dialog" aria-modal="true" aria-labelledby="editOperationTitle">
