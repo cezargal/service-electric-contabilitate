@@ -28,7 +28,7 @@ export default function Home(){
  const deepLinkHandled=useRef("");
  const [anafLoading,setAnafLoading]=useState(false),[anafMessage,setAnafMessage]=useState("");
  const [supplierCif,setSupplierCif]=useState("43594993"),[supplierDays,setSupplierDays]=useState("30"),[supplierLoading,setSupplierLoading]=useState(false),[supplierMessages,setSupplierMessages]=useState<any[]>([]),[supplierStatus,setSupplierStatus]=useState("");
- const [supplierPreview,setSupplierPreview]=useState<any>(null),[supplierPreviewLoading,setSupplierPreviewLoading]=useState(false),[courierReceipt,setCourierReceipt]=useState(""),[courierReceiptDate,setCourierReceiptDate]=useState(""),[supplierPaymentDate,setSupplierPaymentDate]=useState(""),[supplierPaymentMethod,setSupplierPaymentMethod]=useState("");
+ const [supplierPreview,setSupplierPreview]=useState<any>(null),[supplierPreviewLoading,setSupplierPreviewLoading]=useState(false),[courierReceipt,setCourierReceipt]=useState(""),[courierReceiptDate,setCourierReceiptDate]=useState(""),[supplierPaymentDocumentNumber,setSupplierPaymentDocumentNumber]=useState(""),[supplierPaymentDate,setSupplierPaymentDate]=useState(""),[supplierPaymentMethod,setSupplierPaymentMethod]=useState("");
  const [anafArchive,setAnafArchive]=useState<any[]>([]),[archiveLoading,setArchiveLoading]=useState(false),[archiveSearch,setArchiveSearch]=useState(""),[archiveBusyId,setArchiveBusyId]=useState(""),[archiveProgress,setArchiveProgress]=useState("");
  const [archiveInvoice,setArchiveInvoice]=useState<any>(null),[archiveInvoiceLoading,setArchiveInvoiceLoading]=useState(false),[archivePayments,setArchivePayments]=useState<any[]>([]);
  const [inventorySource,setInventorySource]=useState<any>(null);
@@ -167,10 +167,10 @@ export default function Home(){
   const inv=supplierPreview.invoice;
   if(!inv.total||inv.total<=0){setSupplierStatus("Totalul facturii nu a putut fi extras din XML. Nu am importat o sumă incorectă.");return}
   if(String(inv.currency||"RON").toUpperCase()!=="RON"){setSupplierStatus("Importul în RJIP este disponibil momentan doar pentru facturi în RON.");return}
-  if(!supplierPaymentMethod||!supplierPaymentDate){setSupplierStatus("Alege metoda și data plății efective înainte de import.");return}
+  if(!supplierPaymentMethod||!supplierPaymentDate||!supplierPaymentDocumentNumber.trim()){setSupplierStatus("Completează metoda, data și numărul documentului de plată (chitanță / OP).");return}
   setSupplierPreviewLoading(true);setSupplierStatus("");
   try{
-   const {data:{session:activeSession}}=await supabase.auth.getSession();const response=await fetch("/api/anaf/import-rjip",{method:"POST",headers:{"Content-Type":"application/json","Authorization":`Bearer ${activeSession?.access_token||""}`},body:JSON.stringify({cif:supplierCif,id:supplierPreview.id,invoice:inv,courierReceipt,courierReceiptDate,supplierPaymentDate,supplierPaymentMethod})});
+   const {data:{session:activeSession}}=await supabase.auth.getSession();const response=await fetch("/api/anaf/import-rjip",{method:"POST",headers:{"Content-Type":"application/json","Authorization":`Bearer ${activeSession?.access_token||""}`},body:JSON.stringify({cif:supplierCif,id:supplierPreview.id,invoice:inv,courierReceipt,courierReceiptDate,supplierPaymentDocumentNumber,supplierPaymentDate,supplierPaymentMethod})});
    const data=await response.json();if(!response.ok)throw new Error(data.error||"Importul în RJIP a eșuat.");
    setSupplierStatus(data.duplicate?"Factura exista deja în RJIP; nu am creat o dublură.":"Factura a fost importată în RJIP cu metoda de plată selectată, în așteptarea verificării.");
    setSupplierPreview(null);
@@ -374,11 +374,11 @@ export default function Home(){
    <div className="grid">
     <div className="field"><label>Metoda de plată efectivă</label><select value={supplierPaymentMethod} onChange={e=>setSupplierPaymentMethod(e.target.value)} required><option value="">Alege metoda</option><option value="numerar">Numerar</option><option value="card">Card / POS</option><option value="banca">Transfer bancar</option><option value="ordin de plata">Ordin de plată</option><option value="alta">Altă metodă</option></select></div>
     <div className="field"><label>Data plății efective</label><input type="date" value={supplierPaymentDate} onChange={e=>setSupplierPaymentDate(e.target.value)} required/></div>
-    <div className="field"><label>Număr bon / AWB / chitanță curier (opțional)</label><input value={courierReceipt} onChange={e=>setCourierReceipt(e.target.value)} placeholder="Număr document"/></div>
-    <div className="field"><label>Data bonului curier (opțional)</label><input type="date" value={courierReceiptDate} onChange={e=>setCourierReceiptDate(e.target.value)}/></div>
+    <div className="field"><label>Referință curier / AWB (opțional)</label><input value={courierReceipt} onChange={e=>setCourierReceipt(e.target.value)} placeholder="Număr AWB / document curier"/></div>
+    <div className="field"><label>Data bonului curier (opțional)</label><input type="date" value={courierReceiptDate} onChange={e=>setCourierReceiptDate(e.target.value)}/></div>\n    <div className="field"><label>{supplierPaymentMethod==="numerar"?"Număr chitanță":supplierPaymentMethod==="banca"||supplierPaymentMethod==="ordin de plata"?"Număr ordin de plată (OP)":supplierPaymentMethod==="card"?"Număr bon POS":"Număr document de plată"}</label><input value={supplierPaymentDocumentNumber} onChange={e=>setSupplierPaymentDocumentNumber(e.target.value)} placeholder="Numărul documentului care justifică plata" required/></div>
    </div>
    <p className="muted">Alege metoda folosită efectiv și data plății. Factura intră în RJIP în așteptarea verificării; nu o importa înainte să fie achitată.</p>
-   <button className="btn" disabled={supplierPreviewLoading||!supplierPreview.invoice.total||!supplierPaymentMethod||!supplierPaymentDate||String(supplierPreview.invoice.currency||"RON").toUpperCase()!=="RON"} onClick={importSupplierInvoice}>{supplierPreviewLoading?"Se procesează…":"Importă factura în RJIP"}</button>
+   <button className="btn" disabled={supplierPreviewLoading||!supplierPreview.invoice.total||!supplierPaymentMethod||!supplierPaymentDate||!supplierPaymentDocumentNumber.trim()||String(supplierPreview.invoice.currency||"RON").toUpperCase()!=="RON"} onClick={importSupplierInvoice}>{supplierPreviewLoading?"Se procesează…":"Importă factura în RJIP"}</button>
   </div></div>}
   <p className="muted" style={{marginTop:18,fontSize:13}}>Documentele preluate nu generează automat cheltuieli în registrul-jurnal. Înregistrarea se va face numai după verificarea documentului și a plății.</p>
  </section>}
