@@ -38,7 +38,7 @@ export default function Home(){
  const [oblioHistory,setOblioHistory]=useState<any>({documents:[],collectionsList:[],clients:0,collections:0});
  const [oblioViewer,setOblioViewer]=useState<any>(null);
  const [collectionDate,setCollectionDate]=useState(""),[collectionAmount,setCollectionAmount]=useState(""),[collectionMethod,setCollectionMethod]=useState("banca"),[collectionReference,setCollectionReference]=useState(""),[collectionNotes,setCollectionNotes]=useState(""),[collectionSaving,setCollectionSaving]=useState(false),[collectionKey,setCollectionKey]=useState("");
- const [fiscalPaymentMethod,setFiscalPaymentMethod]=useState("numerar"),[fiscalBusy,setFiscalBusy]=useState(false),[fiscalMessage,setFiscalMessage]=useState("");
+ const [fiscalPaymentMethod,setFiscalPaymentMethod]=useState("numerar"),[fiscalBusy,setFiscalBusy]=useState(false),[fiscalMessage,setFiscalMessage]=useState("");\n const [anafPreview,setAnafPreview]=useState<any>(null),[anafPreviewBusy,setAnafPreviewBusy]=useState(false);
 
  useEffect(()=>{setDate(today());setCollectionDate(today());setArchivePayDate(today())},[]);
  useEffect(()=>{supabase.auth.getSession().then(({data})=>{setSession(data.session);setLoading(false)});const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>setSession(s));return()=>subscription.unsubscribe()},[]);
@@ -240,6 +240,17 @@ export default function Home(){
  const {data:invoice,error:readError}=await supabase.rpc("app_get_invoice",{p_id:data.id});
  if(readError){setError("Factura a fost emisă, dar nu am putut încărca detaliile: "+readError.message);return}
  setCurrent(invoice);await loadData();setTab("preview");setNotice(sourceRef?"Factura "+data.serie+" "+data.numar+" a fost emisă și asociată fișei "+sourceRef.ticketNumber+".":"Factura "+data.serie+" "+data.numar+" a fost emisă și salvată în baza de date.");setSourceRef(null);
+ }
+ async function previewInvoiceForAnaf(){
+  if(!current?.id||current.isDraftPreview){setError("Emite mai întâi factura.");return}
+  setAnafPreviewBusy(true);setError("");setNotice("");
+  try{
+   const {data:{session:activeSession}}=await supabase.auth.getSession();
+   const response=await fetch("/api/anaf/outbound/preview",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+(activeSession?.access_token||"")},body:JSON.stringify({invoiceId:current.id}),cache:"no-store"});
+   const data=await response.json();if(!response.ok)throw new Error(data.error||"Nu am putut genera XML-ul.");
+   setAnafPreview(data);
+  }catch(e:any){setError(e.message||"Previzualizarea XML a eșuat.");}
+  finally{setAnafPreviewBusy(false)}
  }
  async function openInvoice(id:string){const {data,error}=await supabase.rpc("app_get_invoice",{p_id:id});if(error){setError(error.message);return}setCurrent(data);setTab("preview")}
  async function startInvoiceEdit(invoice:any){const {data,error}=await supabase.rpc("app_get_invoice",{p_id:invoice.id});if(error){setError(error.message);return}if(Number(data.total_incasat||0)>0||data.status_anaf||data.xml_e_factura||data.id_descarcare_anaf||data.trimisa_anaf_la){setError("Factura cu încasări sau date SPV nu poate fi modificată.");return}setEditInvoice(data);setEditHeader({serie:data.serie,numar:String(data.numar),data_document:data.data_document,data_scadenta:data.data_scadenta||"",client_denumire:data.client_denumire,client_cui:data.client_cui||"",client_nr_reg_com:data.client_nr_reg_com||"",client_adresa:data.client_adresa||"",client_email:data.client_email||"",observatii:data.observatii||""});setEditLines((data.items||[]).map((x:any)=>({denumire:x.denumire||x.descriere,descriere:x.denumire?(x.descriere||""):"",cantitate:Number(x.cantitate),unitate:x.unitate,pret_unitar:Number(x.pret_unitar),cota_tva:Number(x.cota_tva||0)})));setTab("editInvoice");}
@@ -560,6 +571,18 @@ export default function Home(){
    <button className="btn secondary" onClick={()=>setTab(current.isDraftPreview?"new":"invoices")}>{current.isDraftPreview?"← Înapoi la editare":"← Înapoi la facturi"}</button>
    <div style={{display:"flex",gap:8}}>{current.isDraftPreview&&<button className="btn" onClick={issueInvoice}>Emite factura</button>}<button className="btn secondary" onClick={()=>window.print()}>Tipărește factura A4 / Salvează PDF</button></div>
   </div>
+  {!current.isDraftPreview&&<section className="no-print panel" style={{marginBottom:18,border:"1px solid #d5c7a2"}}>
+   <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center",flexWrap:"wrap"}}>
+    <div><h2 style={{margin:"0 0 5px"}}>RO e-Factura – pregătire XML</h2><p className="muted" style={{margin:0}}>Generează o previzualizare pentru verificare. Nu transmite nimic către ANAF.</p></div>
+    <button className="btn" disabled={anafPreviewBusy} onClick={previewInvoiceForAnaf}>{anafPreviewBusy?"Se generează…":"Generează XML pentru verificare"}</button>
+   </div>
+   {anafPreview&&<div style={{marginTop:14}}>
+    <p><b>{anafPreview.invoiceId}</b> · {anafPreview.isB2C?"Persoană fizică – ruta B2C":"Firmă – ruta B2B"} · {anafPreview.lineCount} poziții · Total {money(Number(anafPreview.total))}</p>
+    {(anafPreview.warnings||[]).map((w:string,i:number)=><p key={i} className="muted">{w}</p>)}
+    <button className="btn secondary" onClick={()=>{const blob=new Blob([anafPreview.xml],{type:"application/xml;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="e-Factura-"+String(anafPreview.invoiceId).replace(/[^a-zA-Z0-9_-]/g,"-")+".xml";a.click();URL.revokeObjectURL(url)}}>Descarcă XML de verificare</button>
+    <details style={{marginTop:12}}><summary style={{cursor:"pointer",fontWeight:700}}>Vezi conținutul XML</summary><textarea readOnly value={anafPreview.xml} rows={16} style={{width:"100%",marginTop:8,fontFamily:"monospace",fontSize:11}}/></details>
+   </div>}
+  </section>}
   <div className="invoice-workspace" style={{display:"grid",gridTemplateColumns:"minmax(300px,0.82fr) minmax(600px,1.55fr)",gap:22,alignItems:"start"}}>
    <aside className="invoice-sidebar" style={{minWidth:0}}>
     <section className="no-print panel" style={{marginBottom:18}}><h2 style={{margin:"0 0 12px"}}>Detalii factură</h2><div style={{fontWeight:800,fontSize:18}}>{current.serie} / {current.numar}</div><div className="muted" style={{marginTop:5}}>Data emiterii: {current.data_document}</div><div style={{marginTop:14,padding:"10px 12px",borderRadius:8,background:current.status_incasare==="achitata"?"#e9f7ef":"#fff5e5",color:current.status_incasare==="achitata"?"#17663a":"#8a5600",fontWeight:800}}>{current.isDraftPreview?"NEFINALIZATĂ":current.status_incasare==="achitata"?"ÎNCASATĂ":current.status_incasare==="partial"?"PLATĂ PARȚIALĂ":"NEÎNCASATĂ"}</div><div style={{marginTop:14,fontSize:13,lineHeight:1.6}}><b>Client</b><div>{current.client_denumire}</div><div className="muted">{current.client_adresa||"Adresă necompletată"}</div><div className="muted">CUI: {current.client_cui||"—"}</div></div><div style={{marginTop:14,borderTop:"1px solid #e5eaf0",paddingTop:12}}><div className="muted">Valoare factură</div><div style={{fontSize:20,fontWeight:800}}>{money(Number(current.total||0))}</div>{!current.isDraftPreview&&<><div className="muted" style={{marginTop:8}}>Încasat: {money(Number(current.total_incasat||0))}</div><div className="muted">Rest de plată: {money(Number(current.rest_de_plata??current.total??0))}</div></>}</div></section>
