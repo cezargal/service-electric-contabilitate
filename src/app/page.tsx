@@ -614,7 +614,7 @@ export default function Home(){
    <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center",flexWrap:"wrap"}}>
     <div><h2 style={{margin:"0 0 5px"}}>RO e-Factura – pregătire XML</h2><p className="muted" style={{margin:0}}>Generează o previzualizare pentru verificare. Nu transmite nimic către ANAF.</p></div>
     <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-     {!!current.id_incarcare_anaf&&<button className="btn secondary" disabled={anafPreviewBusy} onClick={checkAnafOutboundStatus}>{anafPreviewBusy?"Se verifică…":"Verifică statusul în SPV"}</button>}
+     {!!current.id_incarcare_anaf&&!(current.id_descarcare_anaf&&String(current.status_anaf||"").toLowerCase()==="ok")&&<button className="btn secondary" disabled={anafPreviewBusy} onClick={checkAnafOutboundStatus}>{anafPreviewBusy?"Se verifică…":"Verifică statusul în SPV"}</button>}
      {!current.id_incarcare_anaf&&!current.xml_e_factura&&<button className="btn" disabled={anafPreviewBusy} onClick={previewInvoiceForAnaf}>{anafPreviewBusy?"Se generează…":"Generează XML pentru verificare"}</button>}
     </div>
    </div>
@@ -629,7 +629,7 @@ export default function Home(){
     <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
      <button className="btn secondary" onClick={()=>{const blob=new Blob([anafPreview.xml],{type:"application/xml;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="e-Factura-"+String(anafPreview.invoiceId).replace(/[^a-zA-Z0-9_-]/g,"-")+".xml";a.click();URL.revokeObjectURL(url)}}>Descarcă XML de verificare</button>
      {!current.id_incarcare_anaf&&anafPreview.validation?.valid&&<button className="btn" disabled={anafPreviewBusy} onClick={submitInvoiceToAnaf}>{anafPreviewBusy?"Se transmite…":"Trimite factura în SPV"}</button>}
-     {!!current.id_incarcare_anaf&&<button className="btn" disabled={anafPreviewBusy} onClick={checkAnafOutboundStatus}>{anafPreviewBusy?"Se verifică…":"Verifică statusul în SPV"}</button>}
+     {!!current.id_incarcare_anaf&&!(current.id_descarcare_anaf&&String(current.status_anaf||"").toLowerCase()==="ok")&&<button className="btn" disabled={anafPreviewBusy} onClick={checkAnafOutboundStatus}>{anafPreviewBusy?"Se verifică…":"Verifică statusul în SPV"}</button>}
     </div>
     <details style={{marginTop:12}}><summary style={{cursor:"pointer",fontWeight:700}}>Vezi conținutul XML</summary><textarea readOnly value={anafPreview.xml} rows={16} style={{width:"100%",marginTop:8,fontFamily:"monospace",fontSize:11}}/></details>
    </div>}
