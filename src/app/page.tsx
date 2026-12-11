@@ -644,7 +644,7 @@ body *{visibility:hidden!important}
 #invoice-preview-print .invoice-top{display:flex!important;align-items:flex-start!important;min-height:0!important;margin:0 0 7mm!important;padding:0!important;gap:8mm!important}
 #invoice-preview-print .invoice-top>div:first-child{flex:0 1 48%!important}
 #invoice-preview-print .invoice-top>div:last-child{flex:1 1 52%!important;text-align:right!important}
-#invoice-preview-print .invoice-top img{width:52mm!important;max-width:52mm!important;max-height:22mm!important}
+#invoice-preview-print .invoice-top img{width:57mm!important;max-width:57mm!important;max-height:24mm!important}
 #invoice-preview-print>div:nth-child(2){display:grid!important;grid-template-columns:1fr 1fr!important;gap:8mm!important;margin:0 0 7mm!important}
 #invoice-preview-print>div:nth-child(2)>section{min-width:0!important}
 #invoice-preview-print>div:nth-child(2)>section>div:first-child{font-size:10pt!important;padding:2mm!important;margin-bottom:2mm!important}
