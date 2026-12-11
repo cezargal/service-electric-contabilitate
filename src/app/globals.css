@@ -21,6 +21,7 @@
  .oblio-invoice-overlay #oblio-original-print{position:relative!important;left:auto!important;top:auto!important;width:190mm!important;max-width:190mm!important;min-height:0!important;height:auto!important;margin:0 auto!important;padding:0!important;overflow:visible!important;box-shadow:none!important}
  .no-print,.no-print *{display:none!important;visibility:hidden!important}
 }
+.inventory-print-heading{display:none}
 .se-mark{width:66px;height:66px;position:relative;display:grid;place-items:center;filter:drop-shadow(0 8px 16px #0d4b8b30)}.se-mark svg{width:100%;height:100%;display:block}.se-mark span{position:absolute;bottom:9px;right:8px;font-size:9px;line-height:1;font-weight:900;letter-spacing:.8px;color:#9bdfff;text-shadow:0 1px 5px #06152c}.top{min-height:72px}
 
 @media screen{
