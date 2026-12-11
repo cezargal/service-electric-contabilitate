@@ -607,9 +607,10 @@ export default function Home(){
      </div>
     </section>
    </div>
-   <table className="table" style={{marginTop:8,border:"1px solid #222"}}>
+   <table className="table" style={{marginTop:8,border:"1px solid #222",tableLayout:"fixed",width:"100%"}}>
+    <colgroup><col style={{width:"6%"}}/><col style={{width:"47%"}}/><col style={{width:"7%"}}/><col style={{width:"11%"}}/><col style={{width:"14.5%"}}/><col style={{width:"14.5%"}}/></colgroup>
     <thead><tr>
-     <th style={{border:"1px solid #222",color:"#111"}}>Nr. crt.</th>
+     <th style={{border:"1px solid #222",color:"#111",padding:"6px 3px",textAlign:"center",whiteSpace:"nowrap"}}>Nr. crt.</th>
      <th style={{border:"1px solid #222",color:"#111"}}>Denumirea produselor sau a serviciilor</th>
      <th style={{border:"1px solid #222",color:"#111"}}>UM</th>
      <th style={{border:"1px solid #222",color:"#111"}}>Cantitate</th>
@@ -620,7 +621,7 @@ export default function Home(){
     <tbody>{(current.items||[]).map((x:any,i:number)=>{
       const net=Number(x.valoare_totala??(Number(x.cantitate||0)*Number(x.pret_unitar||0)));
       return <tr key={x.id||i}>
-       <td style={{border:"1px solid #ccc"}}>{i+1}</td>
+       <td style={{border:"1px solid #ccc",padding:"7px 3px",textAlign:"center",whiteSpace:"nowrap"}}>{i+1}</td>
        <td style={{border:"1px solid #ccc"}}><b>{x.denumire||x.descriere}</b>{x.descriere&&x.denumire&&<div style={{whiteSpace:"pre-line",marginTop:4,fontSize:11}}>{x.descriere}</div>}</td>
        <td style={{border:"1px solid #ccc"}}>{x.unitate}</td>
        <td style={{border:"1px solid #ccc"}}>{Number(x.cantitate||0).toLocaleString("ro-RO")}</td>
