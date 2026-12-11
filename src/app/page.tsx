@@ -731,7 +731,7 @@ body *{visibility:hidden!important}
     <div style={{flex:"1 1 52%",minWidth:0,textAlign:"right"}}>
      <div style={{fontSize:29,fontWeight:800,letterSpacing:.4,lineHeight:1.1}}>FACTURA</div>
      <div style={{fontWeight:700,marginTop:8}}>Serie/Număr: {current.serie} / {current.numar}</div>
-     <div style={{fontWeight:700,marginTop:5}}>Data: {current.data_document}</div>
+     <div style={{fontWeight:700,marginTop:5}}>Data emiterii: {current.data_document}</div>
      {current.data_scadenta&&<div style={{marginTop:5}}>Data scadență: {current.data_scadenta}</div>}
     </div>
    </div>
@@ -761,7 +761,7 @@ body *{visibility:hidden!important}
     </section>
    </div>
    <table className="invoice-items-table" style={{marginTop:8,border:"1px solid #222",tableLayout:"fixed",width:"100%",borderCollapse:"collapse"}}>
-    <colgroup><col style={{width:"7%"}}/><col style={{width:"49%"}}/><col style={{width:"7%"}}/><col style={{width:"9%"}}/><col style={{width:"14%"}}/><col style={{width:"14%"}}/></colgroup>
+    <colgroup><col style={{width:"7%"}}/><col style={{width:"42%"}}/><col style={{width:"6%"}}/><col style={{width:"8%"}}/><col style={{width:"12%"}}/><col style={{width:"13%"}}/><col style={{width:"12%"}}/></colgroup>
     <thead><tr>
      <th style={{border:"1px solid #222",color:"#111",padding:"7px 4px",textAlign:"center",whiteSpace:"nowrap",fontSize:9,lineHeight:1.1}}>Nr. crt.</th>
      <th style={{border:"1px solid #222",color:"#111",padding:"8px 7px",textAlign:"left",fontSize:9}}>Denumirea produselor sau a serviciilor</th>
@@ -769,6 +769,7 @@ body *{visibility:hidden!important}
      <th style={{border:"1px solid #222",color:"#111",whiteSpace:"nowrap"}}>Cantitate</th>
      <th style={{border:"1px solid #222",color:"#111",whiteSpace:"nowrap"}}>Preț unitar</th>
      <th style={{border:"1px solid #222",color:"#111",whiteSpace:"nowrap"}}>Valoare</th>
+     <th style={{border:"1px solid #222",color:"#111",whiteSpace:"nowrap",fontSize:9}}>Regim TVA</th>
 
     </tr></thead>
     <tbody>{(current.items||[]).map((x:any,i:number)=>{
@@ -780,12 +781,14 @@ body *{visibility:hidden!important}
        <td style={{border:"1px solid #ccc",whiteSpace:"nowrap"}}>{Number(x.cantitate||0).toLocaleString("ro-RO")}</td>
        <td style={{border:"1px solid #ccc",whiteSpace:"nowrap"}}>{money(Number(x.pret_unitar||0))}</td>
        <td style={{border:"1px solid #ccc",whiteSpace:"nowrap"}}>{money(net)}</td>
+       <td style={{border:"1px solid #ccc",fontSize:9}}>Scutit, art. 310</td>
       </tr>
     })}</tbody>
    </table>
    <div style={{display:"flex",justifyContent:"flex-end",marginTop:18}}>
     <div style={{minWidth:270,lineHeight:1.8}}>
-     <div style={{display:"flex",justifyContent:"space-between",gap:20}}><span>Total valoare</span><b>{money(Number(current.total_fara_tva??current.total??0))}</b></div>
+     <div style={{display:"flex",justifyContent:"space-between",gap:20}}><span>Total bază scutită</span><b>{money(Number(current.total_fara_tva??current.total??0))}</b></div>
+     <div style={{display:"flex",justifyContent:"space-between",gap:20}}><span>TVA</span><b>Scutit conform art. 310</b></div>
      <div style={{borderTop:"1px solid #222",marginTop:6,paddingTop:7,display:"flex",justifyContent:"space-between",gap:20,fontSize:17,fontWeight:800}}><span>TOTAL DE PLATĂ</span><span>{money(Number(current.total))}</span></div>
     </div>
    </div>
