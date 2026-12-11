@@ -607,15 +607,14 @@ export default function Home(){
      </div>
     </section>
    </div>
-   <table className="table" style={{marginTop:8,border:"1px solid #222",tableLayout:"fixed",width:"100%"}}>
-    <colgroup><col style={{width:"5%"}}/><col style={{width:"43%"}}/><col style={{width:"7%"}}/><col style={{width:"12%"}}/><col style={{width:"16.5%"}}/><col style={{width:"16.5%"}}/></colgroup>
+   <table className="table" style={{marginTop:8,border:"1px solid #222",tableLayout:"auto",width:"100%"}}>
     <thead><tr>
      <th style={{border:"1px solid #222",color:"#111",padding:"6px 3px",textAlign:"center",whiteSpace:"normal",fontSize:10,lineHeight:1.1}}><span>Nr.<br/>crt.</span></th>
      <th style={{border:"1px solid #222",color:"#111"}}>Denumirea produselor sau a serviciilor</th>
-     <th style={{border:"1px solid #222",color:"#111"}}>UM</th>
-     <th style={{border:"1px solid #222",color:"#111"}}>Cantitate</th>
-     <th style={{border:"1px solid #222",color:"#111"}}>Preț unitar</th>
-     <th style={{border:"1px solid #222",color:"#111"}}>Valoare</th>
+     <th style={{border:"1px solid #222",color:"#111",whiteSpace:"nowrap"}}>UM</th>
+     <th style={{border:"1px solid #222",color:"#111",whiteSpace:"nowrap"}}>Cantitate</th>
+     <th style={{border:"1px solid #222",color:"#111",whiteSpace:"nowrap"}}>Preț unitar</th>
+     <th style={{border:"1px solid #222",color:"#111",whiteSpace:"nowrap"}}>Valoare</th>
 
     </tr></thead>
     <tbody>{(current.items||[]).map((x:any,i:number)=>{
@@ -623,10 +622,10 @@ export default function Home(){
       return <tr key={x.id||i}>
        <td style={{border:"1px solid #ccc",padding:"7px 3px",textAlign:"center",whiteSpace:"nowrap"}}>{i+1}</td>
        <td style={{border:"1px solid #ccc"}}><b>{x.denumire||x.descriere}</b>{x.descriere&&x.denumire&&<div style={{whiteSpace:"pre-line",marginTop:4,fontSize:11}}>{x.descriere}</div>}</td>
-       <td style={{border:"1px solid #ccc"}}>{x.unitate}</td>
-       <td style={{border:"1px solid #ccc"}}>{Number(x.cantitate||0).toLocaleString("ro-RO")}</td>
-       <td style={{border:"1px solid #ccc"}}>{money(Number(x.pret_unitar||0))}</td>
-       <td style={{border:"1px solid #ccc"}}>{money(net)}</td>
+       <td style={{border:"1px solid #ccc",whiteSpace:"nowrap"}}>{x.unitate}</td>
+       <td style={{border:"1px solid #ccc",whiteSpace:"nowrap"}}>{Number(x.cantitate||0).toLocaleString("ro-RO")}</td>
+       <td style={{border:"1px solid #ccc",whiteSpace:"nowrap"}}>{money(Number(x.pret_unitar||0))}</td>
+       <td style={{border:"1px solid #ccc",whiteSpace:"nowrap"}}>{money(net)}</td>
       </tr>
     })}</tbody>
    </table>
