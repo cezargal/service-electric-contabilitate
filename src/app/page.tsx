@@ -371,7 +371,7 @@ export default function Home(){
     p_factura_id:current.id,p_data:today(),p_suma:totalCents/100,p_metoda:fiscalPaymentMethod,
     p_referinta:"Bon fiscal DATECS nr. "+printedResult.SlipNumber,
     p_observatii:"Bon emis din factura "+current.serie+" "+current.numar+" · aparat "+(printedResult.DeviceSerial||"—")+" · Z "+(printedResult.nZrep||"—"),
-    p_idempotency_key:"fisco-invoice-collection-"+current.id+"-"+printedResult.SlipNumber
+    p_idempotency_key:crypto.randomUUID()
    });
    if(collectionError)throw new Error("Bonul fiscal nr. "+printedResult.SlipNumber+" ESTE TIPĂRIT, dar înregistrarea încasării în factură a eșuat: "+collectionError.message+". Nu emite din nou bonul; înregistrează manual încasarea.");
    const {data:updated,error:readError}=await supabase.rpc("app_get_invoice",{p_id:current.id});
