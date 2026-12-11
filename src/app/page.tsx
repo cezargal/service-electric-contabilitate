@@ -38,7 +38,7 @@ export default function Home(){
  const [oblioHistory,setOblioHistory]=useState<any>({documents:[],collectionsList:[],clients:0,collections:0});
  const [oblioViewer,setOblioViewer]=useState<any>(null);
  const [collectionDate,setCollectionDate]=useState(""),[collectionAmount,setCollectionAmount]=useState(""),[collectionMethod,setCollectionMethod]=useState("banca"),[collectionReference,setCollectionReference]=useState(""),[collectionNotes,setCollectionNotes]=useState(""),[collectionSaving,setCollectionSaving]=useState(false),[collectionKey,setCollectionKey]=useState("");
- const [fiscalPaymentMethod,setFiscalPaymentMethod]=useState("numerar"),[fiscalBusy,setFiscalBusy]=useState(false),[fiscalMessage,setFiscalMessage]=useState("");
+ const [fiscalPaymentMethod,setFiscalPaymentMethod]=useState("numerar"),[fiscalBusy,setFiscalBusy]=useState(false),[fiscalMessage,setFiscalMessage]=useState(""),[fiscalReceipt,setFiscalReceipt]=useState("");
  const [anafPreview,setAnafPreview]=useState<any>(null),[anafPreviewBusy,setAnafPreviewBusy]=useState(false);
 
  useEffect(()=>{setDate(today());setCollectionDate(today());setArchivePayDate(today())},[]);
