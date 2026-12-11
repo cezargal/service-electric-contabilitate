@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
   if(!authorization.ok)return NextResponse.json({error:authorization.error},{status:authorization.status});
   const invoiceId=request.nextUrl.searchParams.get("invoiceId")||"";
   if(!/^[0-9a-f-]{36}$/i.test(invoiceId))return NextResponse.json({error:"ID factură invalid."},{status:400});
-  const token=(request.headers.get("authorization")||"").replace(/^Bearer\\s+/i,"");
+  const token=(request.headers.get("authorization")||"").replace(/^Bearer\s+/i,"");
   const secret=process.env.ANAF_STORAGE_SECRET,key=process.env.ANAF_TOKEN_ENCRYPTION_KEY,url=process.env.NEXT_PUBLIC_SUPABASE_URL,anon=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if(!token||!secret||!key||!url||!anon)return NextResponse.json({error:"Lipsesc setările securizate ANAF."},{status:401});
   try{
