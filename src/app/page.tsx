@@ -614,7 +614,8 @@ export default function Home(){
     <div><div style={{fontSize:28,fontWeight:800}}>{isStorno?"FACTURĂ DE STORNO":String(p.type||"Factura").toUpperCase()}</div><div style={{fontWeight:700,marginTop:8}}>Serie/Număr: {p.seriesName||oblioViewer.serie||"—"} / {p.number||oblioViewer.numar||"—"}</div><div style={{marginTop:5}}>Data: {p.issueDate||oblioViewer.data_document||"—"}</div>{p.dueDate&&<div style={{marginTop:4}}>Scadență: {p.dueDate}</div>}</div>
     <img src="/service-electric-logo.svg" alt="SERVICE ELECTRIC" style={{width:245,maxWidth:"40%",height:"auto"}}/>
    </div>
-   <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:18,marginBottom:24}}>
+   <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:28,marginBottom:22,borderTop:"1px solid #269bd0",paddingTop:14}}>
+    <div style={{gridColumn:"1 / -1",display:"flex",justifyContent:"space-between",alignItems:"center",background:"#36a6dc",color:"#fff",padding:"10px 14px",fontWeight:800,fontSize:16,marginBottom:0}}><span>TOTAL DE PLATĂ</span><span>{money(Number(current.total))}</span></div>
     <section><div style={{border:"1px solid #222",padding:8,fontWeight:800,marginBottom:8}}>FURNIZOR</div><b>GĂLĂȚANU CEZAR ÎNTREPRINDERE INDIVIDUALĂ</b><div>Adresă: Mândrești (Vlădeni), jud. Botoșani</div><div>CUI: 43594993</div><div>Reg. comerțului: F2021000025079</div><div>Banca: Banca Transilvania</div><div>IBAN: RO56BTRLRONCRT0587888101</div><div>Telefon: 0733928730</div><div>E-mail: office@service-electric.ro</div></section>
     <section><div style={{border:"1px solid #222",padding:8,fontWeight:800,marginBottom:8}}>CLIENT</div><b>{c.name||oblioViewer.client_denumire||"—"}</b><div>Adresă: {[c.address,c.city,c.state,c.country].filter(Boolean).join(", ")||"—"}</div><div>CUI: {c.cif||oblioViewer.client_cui||"—"}</div>{c.rc&&c.rc!=="-/-/-"&&<div>Reg. comerțului: {c.rc}</div>}{c.email&&<div>E-mail: {c.email}</div>}{c.phone&&<div>Telefon: {c.phone}</div>}</section>
    </div>
@@ -697,7 +698,7 @@ export default function Home(){
   </div>}
    </aside>
    <section className="invoice-preview-column" style={{minWidth:0,background:"#e9edf2",padding:14,borderRadius:12,overflow:"auto"}}>
-  <div id="invoice-preview-print" className="invoice-print print-target" style={{width:"100%",maxWidth:850,margin:"0 auto",padding:30,minHeight:900,background:"#fff",boxShadow:"0 2px 12px rgba(15,23,42,.14)",color:"#111",fontFamily:"Arial,Helvetica,sans-serif",fontSize:13}}>
+  <div id="invoice-preview-print" className="invoice-print print-target" style={{width:"100%",maxWidth:850,margin:"0 auto",padding:"26px 30px 30px",minHeight:900,background:"#fff",boxShadow:"0 2px 12px rgba(15,23,42,.14)",color:"#111",fontFamily:"Arial,Helvetica,sans-serif",fontSize:13}}>
    <div className="invoice-top" style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:24,marginBottom:26,minHeight:92}}>
     <div style={{flex:"1 1 50%",minWidth:0}}>
      <div style={{fontSize:29,fontWeight:800,letterSpacing:.4,lineHeight:1.1}}>FACTURĂ</div>
@@ -709,7 +710,7 @@ export default function Home(){
    </div>
    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:18,marginBottom:24}}>
     <section style={{minWidth:0}}>
-     <div style={{border:"1px solid #222",padding:"7px 9px",fontWeight:800,marginBottom:9}}>FURNIZOR</div>
+     <div style={{borderBottom:"2px solid #36a6dc",padding:"0 0 7px",fontWeight:800,marginBottom:9,color:"#555"}}>Furnizor</div>
      <div style={{padding:"0 2px",lineHeight:1.55}}>
       <b>GĂLĂȚANU CEZAR ÎNTREPRINDERE INDIVIDUALĂ</b>
       <div>Adresă: Mandrești (Vlădeni), jud. Botoșani</div>
@@ -722,7 +723,7 @@ export default function Home(){
      </div>
     </section>
     <section style={{minWidth:0}}>
-     <div style={{border:"1px solid #222",padding:"7px 9px",fontWeight:800,marginBottom:9}}>CLIENT</div>
+     <div style={{borderBottom:"2px solid #36a6dc",padding:"0 0 7px",fontWeight:800,marginBottom:9,color:"#555"}}>Client</div>
      <div style={{padding:"0 2px",lineHeight:1.55}}>
       <b>{current.client_denumire}</b>
       <div>Adresă: {current.client_adresa||"—"}</div>
@@ -733,7 +734,7 @@ export default function Home(){
     </section>
    </div>
    <table className="invoice-items-table" style={{marginTop:8,border:"1px solid #222",tableLayout:"fixed",width:"100%",borderCollapse:"collapse"}}>
-    <colgroup><col style={{width:"7%"}}/><col style={{width:"45%"}}/><col style={{width:"7%"}}/><col style={{width:"9%"}}/><col style={{width:"16%"}}/><col style={{width:"16%"}}/></colgroup>
+    <colgroup><col style={{width:"5%"}}/><col style={{width:"46%"}}/><col style={{width:"7%"}}/><col style={{width:"10%"}}/><col style={{width:"16%"}}/><col style={{width:"16%"}}/></colgroup>
     <thead><tr>
      <th style={{border:"1px solid #222",color:"#111",padding:"7px 4px",textAlign:"center",whiteSpace:"normal",fontSize:9,lineHeight:1.1}}><span>Nr.<br/>crt.</span></th>
      <th style={{border:"1px solid #222",color:"#111",padding:"8px 7px",textAlign:"left",fontSize:9}}>Denumirea produselor sau a serviciilor</th>
@@ -761,7 +762,7 @@ export default function Home(){
      <div style={{borderTop:"1px solid #222",marginTop:6,paddingTop:7,display:"flex",justifyContent:"space-between",gap:20,fontSize:17,fontWeight:800}}><span>TOTAL DE PLATĂ</span><span>{money(Number(current.total))}</span></div>
     </div>
    </div>
-   <div style={{borderTop:"1px solid #999",marginTop:34,paddingTop:10,fontSize:11,lineHeight:1.5}}>
+   <div style={{borderTop:"1px solid #36a6dc",marginTop:24,paddingTop:10,fontSize:11,lineHeight:1.5,color:"#444"}}>
     <div>Factura circulă fără semnătură și ștampilă, conform prevederilor Codului fiscal.</div>
     {current.observatii&&<div style={{marginTop:12,border:"1px solid #999",padding:8}}>Observații: {current.observatii}</div>}
    </div>
