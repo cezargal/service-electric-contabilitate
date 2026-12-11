@@ -698,14 +698,14 @@ export default function Home(){
    </aside>
    <section className="invoice-preview-column" style={{minWidth:0,background:"#e9edf2",padding:14,borderRadius:12,overflow:"auto"}}>
   <div id="invoice-preview-print" className="invoice-print print-target" style={{width:"100%",maxWidth:850,margin:"0 auto",padding:30,minHeight:900,background:"#fff",boxShadow:"0 2px 12px rgba(15,23,42,.14)",color:"#111",fontFamily:"Arial,Helvetica,sans-serif",fontSize:13}}>
-   <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:24,marginBottom:26}}>
-    <div>
-     <div style={{fontSize:27,fontWeight:800,letterSpacing:.4}}>FACTURĂ</div>
-     <div style={{fontWeight:700,marginTop:5}}>Serie/Număr: {current.serie} / {current.numar}</div>
-     <div style={{fontWeight:700,marginTop:4}}>Data: {current.data_document}</div>
-     {current.data_scadenta&&<div style={{marginTop:4}}>Data scadență: {current.data_scadenta}</div>}
+   <div className="invoice-top" style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:24,marginBottom:26,minHeight:92}}>
+    <div style={{flex:"1 1 50%",minWidth:0}}>
+     <div style={{fontSize:29,fontWeight:800,letterSpacing:.4,lineHeight:1.1}}>FACTURĂ</div>
+     <div style={{fontWeight:700,marginTop:8}}>Serie/Număr: {current.serie} / {current.numar}</div>
+     <div style={{fontWeight:700,marginTop:5}}>Data: {current.data_document}</div>
+     {current.data_scadenta&&<div style={{marginTop:5}}>Data scadență: {current.data_scadenta}</div>}
     </div>
-    <img src="/service-electric-logo.svg" alt="SERVICE ELECTRIC by Cezar Gălățanu" style={{width:290,maxWidth:"100%",height:"auto",display:"block"}}/>
+    <div style={{flex:"0 1 48%",display:"flex",justifyContent:"flex-end",alignItems:"center",minWidth:0}}><img src="/service-electric-logo.svg" alt="SERVICE ELECTRIC by Cezar Gălățanu" style={{width:265,maxWidth:"100%",maxHeight:92,height:"auto",objectFit:"contain",display:"block"}}/></div>
    </div>
    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:18,marginBottom:24}}>
     <section style={{minWidth:0}}>
