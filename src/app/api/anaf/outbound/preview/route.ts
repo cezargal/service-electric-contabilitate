@@ -6,7 +6,7 @@ const esc = (value: unknown) => String(value ?? "").replace(/&/g, "&amp;").repla
 const amount = (value: unknown) => Number(value || 0).toFixed(2);
 const dateOnly = (value: unknown) => String(value || "").slice(0, 10);
 
-function buildInvoiceXml(invoice: any) {
+function buildInvoiceXml(invoice: any, buyerIsVatPayer: boolean) {
   const lines = Array.isArray(invoice.items) ? invoice.items : [];
   if (!lines.length) throw new Error("Factura nu conține poziții.");
   const issueDate = dateOnly(invoice.data_document);
@@ -54,7 +54,7 @@ function buildInvoiceXml(invoice: any) {
   <cac:AccountingCustomerParty><cac:Party>${buyerEndpoint}
     <cac:PartyName><cbc:Name>${esc(buyerName)}</cbc:Name></cac:PartyName>
     <cac:PostalAddress><cbc:StreetName>${esc(address)}</cbc:StreetName><cbc:CityName>Botoșani</cbc:CityName><cac:Country><cbc:IdentificationCode>RO</cbc:IdentificationCode></cac:Country></cac:PostalAddress>
-    ${!isB2C ? `<cac:PartyTaxScheme><cbc:CompanyID>${esc(buyerCui)}</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme>` : ""}
+    ${!isB2C && buyerIsVatPayer ? `<cac:PartyTaxScheme><cbc:CompanyID>RO${esc(buyerCui)}</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme>` : ""}
     <cac:PartyLegalEntity><cbc:RegistrationName>${esc(buyerName)}</cbc:RegistrationName>${!isB2C ? `<cbc:CompanyID>${esc(buyerCui)}</cbc:CompanyID>` : ""}</cac:PartyLegalEntity>
     ${invoice.client_email ? `<cac:Contact><cbc:ElectronicMail>${esc(invoice.client_email)}</cbc:ElectronicMail></cac:Contact>` : ""}
   </cac:Party></cac:AccountingCustomerParty>
@@ -80,8 +80,28 @@ export async function POST(request: NextRequest) {
     const { data, error } = await client.rpc("app_get_invoice", { p_id: id });
     if (error || !data) return NextResponse.json({ error: "Factura nu a putut fi citită." }, { status: 404 });
     if (data.xml_e_factura || data.id_descarcare_anaf || data.trimisa_anaf_la) return NextResponse.json({ error: "Factura are deja date SPV. Nu generăm o nouă versiune automat." }, { status: 409 });
-    const result = buildInvoiceXml(data);
-    return NextResponse.json({ success: true, mode: "preview_only", ...result, warnings: [result.isB2C ? "Beneficiar fără CUI: transmiterea va folosi uploadb2c." : "Beneficiar cu CUI: transmiterea va folosi upload.", "XML-ul este o previzualizare preliminară; nu a fost validat de validatorul ANAF și nu a fost transmis. Verificați localitatea beneficiarului și codificarea TVA înainte de folosire."] }, { headers: { "Cache-Control": "no-store" } });
+    let buyerIsVatPayer = false;
+    let vatLookup: any = { status: "not_applicable" };
+    const buyerCui = String(data.client_cui || "").replace(/^RO/i, "").replace(/[^0-9]/g, "");
+    if (buyerCui) {
+      const cuiNumber = Number(buyerCui);
+      if (!Number.isSafeInteger(cuiNumber) || cuiNumber <= 0) throw new Error("CUI-ul beneficiarului nu este valid pentru verificarea ANAF.");
+      const lookupResponse = await fetch("https://webservicesp.anaf.ro/api/PlatitorTvaRest/v9/tva", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify([{ cui: cuiNumber, data: dateOnly(data.data_document) }]),
+        cache: "no-store",
+      });
+      if (!lookupResponse.ok) throw new Error("ANAF nu a răspuns la verificarea statutului TVA. Încearcă din nou; nu am presupus statutul clientului.");
+      const lookup = await lookupResponse.json();
+      const found = Array.isArray(lookup?.found) ? lookup.found : [];
+      const match = found.find((x: any) => Number(x?.date_generale?.cui) === cuiNumber);
+      if (!match) throw new Error("CUI-ul beneficiarului nu a fost găsit în registrul ANAF pentru data facturii. Verifică CUI-ul înainte de generarea XML.");
+      buyerIsVatPayer = match?.inregistrare_scop_Tva?.scpTVA === true;
+      vatLookup = { status: "verified", isVatPayer: buyerIsVatPayer, checkedAt: dateOnly(data.data_document), name: match?.date_generale?.denumire || null };
+    }
+    const result = buildInvoiceXml(data, buyerIsVatPayer);
+    return NextResponse.json({ success: true, mode: "preview_only", ...result, vatLookup, warnings: [result.isB2C ? "Beneficiar fără CUI: transmiterea va folosi uploadb2c." : `Statut TVA beneficiar verificat în registrul ANAF la data facturii: ${buyerIsVatPayer ? "plătitor TVA" : "neplătitor TVA"}.`, "XML-ul este o previzualizare preliminară; nu a fost validat de validatorul ANAF și nu a fost transmis."] }, { headers: { "Cache-Control": "no-store" } });
   } catch (error: any) {
     return NextResponse.json({ error: error?.message || "Nu am putut genera XML-ul." }, { status: 400 });
   }
