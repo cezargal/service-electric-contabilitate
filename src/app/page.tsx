@@ -579,6 +579,11 @@ export default function Home(){
    </div>
    {anafPreview&&<div style={{marginTop:14}}>
     <p><b>{anafPreview.invoiceId}</b> · {anafPreview.isB2C?"Persoană fizică – ruta B2C":"Firmă – ruta B2B"} · {anafPreview.lineCount} poziții · Total {money(Number(anafPreview.total))}</p>
+    <div style={{padding:"12px 14px",borderRadius:8,border:"1px solid "+(anafPreview.validation?.valid?"#9ac9aa":"#e0b0a8"),background:anafPreview.validation?.valid?"#edf8f0":"#fff4f1",color:anafPreview.validation?.valid?"#175b31":"#8a2f20",margin:"10px 0"}}>
+     <b>{anafPreview.validation?.valid?"Validare ANAF: REUȘITĂ":anafPreview.validation?.status==="rejected"?"Validare ANAF: RESPINSĂ":"Validare ANAF: NEFINALIZATĂ"}</b>
+     {(anafPreview.validation?.messages||["Nu există un rezultat de validare."]).map((m:string,i:number)=><div key={i} style={{marginTop:5,fontSize:13}}>{m}</div>)}
+     {anafPreview.validation?.traceId&&<div style={{marginTop:5,fontSize:12}}>Referință validare: {anafPreview.validation.traceId}</div>}
+    </div>
     {(anafPreview.warnings||[]).map((w:string,i:number)=><p key={i} className="muted">{w}</p>)}
     <button className="btn secondary" onClick={()=>{const blob=new Blob([anafPreview.xml],{type:"application/xml;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="e-Factura-"+String(anafPreview.invoiceId).replace(/[^a-zA-Z0-9_-]/g,"-")+".xml";a.click();URL.revokeObjectURL(url)}}>Descarcă XML de verificare</button>
     <details style={{marginTop:12}}><summary style={{cursor:"pointer",fontWeight:700}}>Vezi conținutul XML</summary><textarea readOnly value={anafPreview.xml} rows={16} style={{width:"100%",marginTop:8,fontFamily:"monospace",fontSize:11}}/></details>
