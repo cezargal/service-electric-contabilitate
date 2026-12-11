@@ -38,7 +38,10 @@ function buildInvoiceXml(invoice: any, buyerIsVatPayer: boolean) {
   const buyerCity = cityMatch?.[1]?.trim() || (address.length < 45 ? address : "");
   if (!buyerCity) throw new Error("Nu am putut identifica localitatea beneficiarului din adresă. Completează adresa cu municipiul / orașul / comuna.");
   const buyerEndpoint = isB2C ? "" : `<cac:PartyIdentification><cbc:ID>${esc(buyerCui)}</cbc:ID></cac:PartyIdentification>`;
-  const due = invoice.data_scadenta ? `<cbc:DueDate>${dateOnly(invoice.data_scadenta)}</cbc:DueDate>` : "";
+  // RO-CIUS BR-CO-25: a positive payable amount requires a due date or payment terms.
+  // If the invoice has no explicit due date, use the issue date as immediate payment date.
+  const dueDate = dateOnly(invoice.data_scadenta) || issueDate;
+  const due = `<cbc:DueDate>${dueDate}</cbc:DueDate>`;
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
   <cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:efactura.mfinante.ro:CIUS-RO:1.0.1</cbc:CustomizationID>
