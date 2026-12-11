@@ -2,7 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { authorizeOwner } from "@/lib/owner-auth";
 
-const esc = (value: unknown) => String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+const esc = (value: unknown) => String(value ?? "").normalize("NFC").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+// Legacy Romanian code pages used by older accounting/reporting software (including some SAGA print layouts)
+// expect comma-below letters as cedilla variants. Keep the original modern Unicode text in Description.
+const legacyRo = (value: unknown) => String(value ?? "").normalize("NFC").replace(/Ș/g, "Ş").replace(/ș/g, "ş").replace(/Ț/g, "Ţ").replace(/ț/g, "ţ");
 const amount = (value: unknown) => Number(value || 0).toFixed(2);
 const dateOnly = (value: unknown) => String(value || "").slice(0, 10);
 
@@ -26,7 +29,7 @@ function buildInvoiceXml(invoice: any, buyerIsVatPayer: boolean) {
     return `<cac:InvoiceLine>
       <cbc:ID>${i + 1}</cbc:ID><cbc:InvoicedQuantity unitCode="C62">${qty}</cbc:InvoicedQuantity>
       <cbc:LineExtensionAmount currencyID="RON">${amount(lineNet)}</cbc:LineExtensionAmount>
-      <cac:Item><cbc:Name>${esc(l.denumire || l.descriere)}</cbc:Name><cac:ClassifiedTaxCategory><cbc:ID>O</cbc:ID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:ClassifiedTaxCategory></cac:Item>
+      <cac:Item><cbc:Name>${esc(legacyRo(l.denumire || l.descriere))}</cbc:Name><cbc:Description>${esc(l.denumire || l.descriere)}</cbc:Description><cac:ClassifiedTaxCategory><cbc:ID>O</cbc:ID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:ClassifiedTaxCategory></cac:Item>
       <cac:Price><cbc:PriceAmount currencyID="RON">${amount(price)}</cbc:PriceAmount><cbc:BaseQuantity unitCode="C62">1</cbc:BaseQuantity></cac:Price>
     </cac:InvoiceLine>`;
   }).join("");
