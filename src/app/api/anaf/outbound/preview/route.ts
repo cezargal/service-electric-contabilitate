@@ -58,9 +58,9 @@ function buildInvoiceXml(invoice: any) {
     <cac:PartyLegalEntity><cbc:RegistrationName>${esc(buyerName)}</cbc:RegistrationName>${!isB2C ? `<cbc:CompanyID>${esc(buyerCui)}</cbc:CompanyID>` : ""}</cac:PartyLegalEntity>
     ${invoice.client_email ? `<cac:Contact><cbc:ElectronicMail>${esc(invoice.client_email)}</cbc:ElectronicMail></cac:Contact>` : ""}
   </cac:Party></cac:AccountingCustomerParty>
+  ${xmlLines}
   <cac:TaxTotal><cbc:TaxAmount currencyID="RON">0.00</cbc:TaxAmount><cac:TaxSubtotal><cbc:TaxableAmount currencyID="RON">${amount(net)}</cbc:TaxableAmount><cbc:TaxAmount currencyID="RON">0.00</cbc:TaxAmount><cac:TaxCategory><cbc:ID>O</cbc:ID><cbc:Percent>0</cbc:Percent><cbc:TaxExemptionReasonCode>VATEX-EU-O</cbc:TaxExemptionReasonCode><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:TaxCategory></cac:TaxSubtotal></cac:TaxTotal>
   <cac:LegalMonetaryTotal><cbc:LineExtensionAmount currencyID="RON">${amount(net)}</cbc:LineExtensionAmount><cbc:TaxExclusiveAmount currencyID="RON">${amount(net)}</cbc:TaxExclusiveAmount><cbc:TaxInclusiveAmount currencyID="RON">${amount(total)}</cbc:TaxInclusiveAmount><cbc:PayableAmount currencyID="RON">${amount(total)}</cbc:PayableAmount></cac:LegalMonetaryTotal>
-  ${xmlLines}
 </Invoice>`;
   return { xml, isB2C, invoiceId, net: amount(net), total: amount(total), lineCount: lines.length };
 }
