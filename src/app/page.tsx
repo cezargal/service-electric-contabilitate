@@ -600,7 +600,10 @@ export default function Home(){
   {!current.isDraftPreview&&<section className="no-print panel" style={{marginBottom:18,border:"1px solid #d5c7a2"}}>
    <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center",flexWrap:"wrap"}}>
     <div><h2 style={{margin:"0 0 5px"}}>RO e-Factura – pregătire XML</h2><p className="muted" style={{margin:0}}>Generează o previzualizare pentru verificare. Nu transmite nimic către ANAF.</p></div>
-    <button className="btn" disabled={anafPreviewBusy} onClick={previewInvoiceForAnaf}>{anafPreviewBusy?"Se generează…":"Generează XML pentru verificare"}</button>
+    <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+     {!!current.id_incarcare_anaf&&<button className="btn secondary" disabled={anafPreviewBusy} onClick={checkAnafOutboundStatus}>{anafPreviewBusy?"Se verifică…":"Verifică statusul în SPV"}</button>}
+     {!current.id_incarcare_anaf&&!current.xml_e_factura&&<button className="btn" disabled={anafPreviewBusy} onClick={previewInvoiceForAnaf}>{anafPreviewBusy?"Se generează…":"Generează XML pentru verificare"}</button>}
+    </div>
    </div>
    {anafPreview&&<div style={{marginTop:14}}>
     <p><b>{anafPreview.invoiceId}</b> · {anafPreview.isB2C?"Persoană fizică – ruta B2C":"Firmă – ruta B2B"} · {anafPreview.lineCount} poziții · Total {money(Number(anafPreview.total))}</p>
