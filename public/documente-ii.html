@@ -4,11 +4,39 @@
 *{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#172033;font:14px Arial,sans-serif}.wrap{max-width:1100px;margin:auto;padding:22px}.panel{background:#fff;border:1px solid #e2e8f0;border-radius:13px;padding:20px;margin-bottom:16px}.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:25px;margin:0;color:#071a38}h2{font-size:18px;margin:0 0 12px;color:#071a38}.muted{color:#667085;font-size:12px;line-height:1.5}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.item{padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px}.item small{display:block;color:#667085;font-size:10px;text-transform:uppercase;font-weight:bold;margin-bottom:5px}.item b{overflow-wrap:anywhere}.btn{border:0;border-radius:8px;padding:11px 15px;background:#1557a5;color:#fff;font-weight:bold;cursor:pointer}.btn.secondary{background:#fff;color:#173f6e;border:1px solid #cfd8e5}.row{display:flex;gap:8px;flex-wrap:wrap}.table{width:100%;border-collapse:collapse}.table th,.table td{text-align:left;padding:10px;border-bottom:1px solid #e9edf3;font-size:12px}.table th{background:#f8fafc;color:#667085;text-transform:uppercase;font-size:10px}.status{display:inline-block;padding:4px 8px;border-radius:30px;background:#fff3cd;color:#855d00;font-size:11px;font-weight:bold}.error{color:#b42318}.decision{display:none}.decision.show{display:block}.decision h1{text-align:center;font-size:18px;margin:25px 0}.decision p{line-height:1.65}.decision .sign{display:flex;justify-content:space-between;margin-top:55px}.decision table{width:100%;border-collapse:collapse;margin:15px 0}.decision th,.decision td{border:1px solid #777;padding:8px;text-align:left;font-size:12px}
 @media(max-width:700px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{padding:12px}}
 @media print{@page{size:A4;margin:18mm}body{background:#fff}.wrap{display:none!important}.decision.show{display:block!important}.decision{color:#111;font-size:12px}.decision h1{color:#111}.decision .muted{color:#333}}
+
+.issued-print{display:none}
+@media print{@page{size:A4;margin:16mm}body{background:#fff}.wrap,.decision{display:none!important}.issued-print{display:block!important;color:#111;font:12px Arial,sans-serif}.issued-print h1{text-align:center;font-size:23px;margin:8px 0 24px}.issued-print .meta{display:flex;justify-content:space-between;margin:18px 0}.issued-print table{width:100%;border-collapse:collapse;margin:22px 0}.issued-print th,.issued-print td{border:1px solid #777;padding:9px;text-align:left}.issued-print .total{text-align:right;font-size:18px;font-weight:bold;margin-top:20px}.issued-print .foot{margin-top:50px;border-top:1px solid #777;padding-top:12px;font-size:11px}}
 </style></head><body><main class="wrap">
 <div class="head"><div><h1>Documente și contabilitate – II</h1><p class="muted">Profil fiscal și documente pentru exercițiul 2027</p></div><span class="status">Configurare inițială · proiect</span></div>
 <section class="panel"><h2>Profilul întreprinderii</h2><div id="profile" class="grid">Se încarcă profilul…</div><p class="muted" id="profileNote"></p></section>
 <section class="panel"><div class="head"><div><h2>Decizie de numerotare – 2027</h2><p class="muted">Proiect de decizie internă. Verifică seriile și completează numărul/data înainte de semnare.</p></div><div class="row"><button class="btn" id="printDecision" disabled>Tipărește decizia / PDF</button></div></div><div id="series"></div><p class="muted">Seriile sunt propuneri și nu se activează automat prin acest proiect. Seria SE continuă de la 411, după factura SE 410 existentă. Seriile pentru documentele folosite doar ocazional se păstrează separate.</p></section>
-<section class="panel"><h2>Documente disponibile și de dezvoltat</h2><div class="grid">
+
+<section class="panel" id="issuePanel">
+ <h2>Emitere documente</h2>
+ <p class="muted">Seriile PF și ST sunt aprobate pentru 2027. Proforma nu generează încasare. Storno păstrează referința la factura inițială și nu modifică factura emisă.</p>
+ <div class="grid">
+  <div class="item"><small>Tip document</small><select id="docType" style="width:100%;padding:10px;border:1px solid #cfd8e5;border-radius:7px"><option value="proforma">Proformă (PF)</option><option value="storno">Storno / corecție (ST)</option></select></div>
+  <div class="item"><small>Data documentului</small><input id="docDate" type="date" style="width:100%;padding:10px;border:1px solid #cfd8e5;border-radius:7px"></div>
+  <div class="item" id="refWrap" style="display:none"><small>Factura inițială</small><select id="refInvoice" style="width:100%;padding:10px;border:1px solid #cfd8e5;border-radius:7px"><option value="">Alege factura</option></select></div>
+ </div>
+ <div class="grid" style="margin-top:12px">
+  <div class="item"><small>Client</small><input id="docClient" placeholder="Denumire client" style="width:100%;padding:10px;border:1px solid #cfd8e5;border-radius:7px"></div>
+  <div class="item"><small>CUI client</small><input id="docCui" placeholder="CUI" style="width:100%;padding:10px;border:1px solid #cfd8e5;border-radius:7px"></div>
+  <div class="item"><small>Adresă client</small><input id="docAddress" placeholder="Adresă" style="width:100%;padding:10px;border:1px solid #cfd8e5;border-radius:7px"></div>
+ </div>
+ <div class="grid" style="margin-top:12px">
+  <div class="item"><small>Denumire produs / serviciu</small><input id="docLine" value="Servicii" style="width:100%;padding:10px;border:1px solid #cfd8e5;border-radius:7px"></div>
+  <div class="item"><small>Cantitate</small><input id="docQty" type="number" min="0.01" step="0.01" value="1" style="width:100%;padding:10px;border:1px solid #cfd8e5;border-radius:7px"></div>
+  <div class="item"><small>Preț unitar (lei)</small><input id="docPrice" type="number" min="0.01" step="0.01" style="width:100%;padding:10px;border:1px solid #cfd8e5;border-radius:7px"></div>
+ </div>
+ <div class="item" id="reasonWrap" style="display:none;margin-top:12px"><small>Motivul corecției / storno</small><input id="docReason" placeholder="Descrie motivul corecției" style="width:100%;padding:10px;border:1px solid #cfd8e5;border-radius:7px"></div>
+ <div class="row" style="margin-top:14px"><button class="btn" id="saveDoc">Emite documentul</button><button class="btn secondary" id="clearDoc">Golește formularul</button></div>
+ <p class="muted" id="docMessage" role="status"></p>
+</section>
+<section class="panel"><div class="head"><div><h2>Documente emise</h2><p class="muted">Arhivă separată pentru proforme și documente storno.</p></div><button class="btn secondary" id="reloadDocs">Reîncarcă</button></div><div id="docsList" class="muted">Se încarcă…</div></section>
+<section id="issuedPrint" class="issued-print"></section>
+\n<section class="panel"><h2>Documente disponibile și de dezvoltat</h2><div class="grid">
 <div class="item"><b>Factură fiscală</b><p class="muted">Deja disponibilă; serie SE.</p></div>
 <div class="item"><b>Factură proformă</b><p class="muted">De implementat: fără efect de încasare sau document fiscal.</p></div>
 <div class="item"><b>Factură de corecție / storno</b><p class="muted">De implementat cu referință obligatorie la factura inițială.</p></div>
@@ -32,4 +60,53 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4"></script><script src="/config.js"></script>
 <script>
 (async()=>{const $=id=>document.getElementById(id);try{const cfg=window.SE_CONFIG;if(!cfg)throw new Error('Configurația aplicației nu este disponibilă.');const sb=window.supabase.createClient(cfg.url,cfg.anonKey);const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error('Sesiunea nu este activă. Autentifică-te din aplicația de facturare și reîncarcă pagina.');const {data,error}=await sb.rpc('app_get_ii_document_config');if(error)throw error;const p=data.profile;const fields=[['Titular',p.titular],['Denumire',p.denumire],['Formă juridică',p.forma_juridica],['CUI',p.cui],['Nr. Registrul Comerțului',p.nr_reg_com],['Sediu',p.sediu+', jud. '+p.judet],['Regim fiscal',p.regim_impozitare],['TVA',p.regim_tva],['Salariați',p.are_salariati?'Da':'Nu'],['Banca',p.banca],['IBAN',p.iban],['Telefon / e-mail',p.telefon+' · '+p.email]];$('profile').innerHTML=fields.map(x=>'<div class="item"><small>'+x[0]+'</small><b>'+String(x[1]||'—').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</b></div>').join('');$('profileNote').textContent='Date preluate din profilul fiscal deja folosit la facturare. Adresa afișată în aplicație este „Mândrești (Vlădeni), jud. Botoșani”; CAEN și adresa poștală completă nu sunt stocate în profilul actual.';const rows=data.series||[];$('series').innerHTML='<div style="overflow:auto"><table class="table"><thead><tr><th>Document</th><th>Serie</th><th>Primul număr 2027</th><th>Stare</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+x.denumire+'</td><td><b>'+x.serie+'</b></td><td>'+String(x.numar_initial).padStart(4,'0')+'</td><td>Propunere</td></tr>').join('')+'</tbody></table></div>';$('decisionTable').innerHTML='<table><thead><tr><th>Document</th><th>Serie</th><th>Număr inițial</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+x.denumire+'</td><td>'+x.serie+'</td><td>'+String(x.numar_initial).padStart(4,'0')+'</td></tr>').join('')+'</tbody></table>';$('printDecision').disabled=false;$('printDecision').onclick=()=>{$('decision').classList.add('show');window.print();setTimeout(()=>$('decision').classList.remove('show'),700)};}catch(e){$('profile').innerHTML='<div class="error">'+(e.message||'Nu s-a putut încărca profilul.')+'</div>'}})();
-</script></body></html>
+</script>
+<script>
+(async()=>{
+ const $=id=>document.getElementById(id);
+ const cfg=window.SE_CONFIG;if(!cfg)return;
+ const sb=window.supabase.createClient(cfg.url,cfg.anonKey);
+ let invoices=[],issued=[];
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const money=v=>new Intl.NumberFormat('ro-RO',{style:'currency',currency:'RON'}).format(Number(v||0));
+ const today=new Date().toISOString().slice(0,10);$('docDate').value=today;
+ async function load(){
+  const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error('Autentifică-te în aplicația de facturare și reîncarcă.');
+  const {data,error}=await sb.rpc('app_list_ii_documents');if(error)throw error;
+  invoices=data.invoices||[];issued=data.documents||[];
+  $('refInvoice').innerHTML='<option value="">Alege factura</option>'+invoices.map(f=>'<option value="'+f.id+'">'+esc(f.serie)+' '+esc(f.numar)+' · '+esc(f.client_denumire)+' · '+money(f.total)+'</option>').join('');
+  $('docsList').innerHTML=issued.length?'<div style="overflow:auto"><table class="table"><thead><tr><th>Document</th><th>Data</th><th>Client</th><th>Total</th><th>Referință</th><th>Acțiune</th></tr></thead><tbody>'+issued.map((d,i)=>'<tr><td><b>'+esc(d.serie)+' '+esc(d.numar)+'</b><div class="muted">'+(d.tip_document==='proforma'?'Proformă':'Storno')+'</div></td><td>'+esc(d.data_document)+'</td><td>'+esc(d.client_denumire)+'</td><td>'+money(d.total)+'</td><td>'+(d.factura_referinta_serie?esc(d.factura_referinta_serie)+' '+esc(d.factura_referinta_numar):'—')+'</td><td><button class="btn secondary" data-print="'+i+'">Tipărește / PDF</button></td></tr>').join('')+'</tbody></table></div>':'Nu există încă documente emise.';
+  $('docsList').querySelectorAll('[data-print]').forEach(b=>b.onclick=()=>printDoc(issued[Number(b.dataset.print)]));
+ }
+ function changeType(){const storno=$('docType').value==='storno';$('refWrap').style.display=storno?'block':'none';$('reasonWrap').style.display=storno?'block':'none';}
+ $('docType').onchange=changeType;
+ $('refInvoice').onchange=()=>{const f=invoices.find(x=>x.id===$('refInvoice').value);if(!f)return;$('docClient').value=f.client_denumire||'';$('docCui').value=f.client_cui||'';$('docAddress').value=f.client_adresa||'';$('docLine').value='Corecție factură '+f.serie+' '+f.numar;$('docQty').value='1';$('docPrice').value=Number(f.total||0).toFixed(2)};
+ $('clearDoc').onclick=()=>{['docClient','docCui','docAddress','docReason','docPrice'].forEach(id=>$(id).value='');$('docLine').value='Servicii';$('docQty').value='1';$('refInvoice').value='';$('docDate').value=today;$('docMessage').textContent='';};
+ $('reloadDocs').onclick=()=>load().catch(e=>$('docMessage').textContent=e.message);
+ $('saveDoc').onclick=async()=>{
+  const type=$('docType').value,qty=Number($('docQty').value),price=Number($('docPrice').value),total=Math.round(qty*price*100)/100;
+  const items=[{denumire:$('docLine').value.trim(),descriere:'',cantitate:qty,unitate:'buc',pret_unitar:price,valoare_totala:total}];
+  if(!$('docClient').value.trim()||!$('docLine').value.trim()||qty<=0||price<=0){$('docMessage').textContent='Completează clientul, denumirea, cantitatea și prețul.';return}
+  if(type==='storno'&&!$('refInvoice').value){$('docMessage').textContent='Selectează factura inițială.';return}
+  if(type==='storno'&&!$('docReason').value.trim()){$('docMessage').textContent='Completează motivul storno.';return}
+  $('saveDoc').disabled=true;$('docMessage').textContent='Se salvează documentul…';
+  try{
+   const {data,error}=await sb.rpc('app_create_ii_document',{p_tip:type,p_data_document:$('docDate').value,p_client_denumire:$('docClient').value.trim(),p_client_cui:$('docCui').value.trim()||null,p_client_adresa:$('docAddress').value.trim()||null,p_total:total,p_items:items,p_factura_referinta_id:type==='storno'?$('refInvoice').value:null,p_motiv:type==='storno'?$('docReason').value.trim():null});
+   if(error)throw error;
+   $('docMessage').textContent='Document emis: '+data.serie+' '+String(data.numar).padStart(4,'0')+'. Poți tipări documentul din arhivă.';
+   await load();const made=issued.find(x=>x.id===data.id);if(made)printDoc(made);
+   $('clearDoc').click();
+  }catch(e){$('docMessage').textContent=e.message||'Nu s-a putut emite documentul.'}
+  finally{$('saveDoc').disabled=false}
+ };
+ function printDoc(d){
+  if(!d)return;
+  const isP=d.tip_document==='proforma';
+  const lines=(d.items||[]).map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(x.denumire||x.descriere)+'</td><td>'+Number(x.cantitate||0)+'</td><td>'+money(x.pret_unitar)+'</td><td>'+money(Number(x.cantitate||0)*Number(x.pret_unitar||0))+'</td></tr>').join('');
+  $('issuedPrint').innerHTML='<div style="text-align:center"><b>GĂLĂȚANU CEZAR ÎNTREPRINDERE INDIVIDUALĂ</b><br>CUI 43594993 · F2021000025079<br>Mândrești (Vlădeni), jud. Botoșani · 0733928730 · office@service-electric.ro</div><h1>'+(isP?'FACTURĂ PROFORMĂ':'FACTURĂ DE CORECȚIE / STORNO')+'</h1><div class="meta"><div><b>Serie / Număr:</b> '+esc(d.serie)+' / '+String(d.numar).padStart(4,'0')+'<br><b>Data:</b> '+esc(d.data_document)+'</div><div><b>Client:</b> '+esc(d.client_denumire)+'<br><b>CUI:</b> '+esc(d.client_cui||'—')+'<br><b>Adresă:</b> '+esc(d.client_adresa||'—')+'</div></div>'+(isP?'<p style="text-align:center;font-weight:bold;border:1px solid #777;padding:9px">DOCUMENT PROFORMĂ – NU ESTE FACTURĂ FISCALĂ ȘI NU JUSTIFICĂ ÎNCASAREA</p>':'<p><b>Factura inițială:</b> '+esc(d.factura_referinta_serie)+' '+esc(d.factura_referinta_numar)+'<br><b>Motivul corecției:</b> '+esc(d.motiv)+'</p>')+'<table><thead><tr><th>Nr.</th><th>Descriere</th><th>Cant.</th><th>Preț unitar</th><th>Valoare</th></tr></thead><tbody>'+lines+'</tbody></table><div class="total">TOTAL: '+money(d.total)+'</div><div class="foot">'+(isP?'Proforma este o ofertă de plată și nu înlocuiește factura fiscală.':'Document emis pentru corectarea facturii indicate. Păstrați împreună documentul inițial și documentul de corecție.')+'<br><br>Întocmit, Gălățanu Cezar</div>';
+  window.print();
+ }
+ try{await load();changeType()}catch(e){$('docsList').textContent=e.message||'Nu s-au putut încărca documentele.'}
+})();
+</script>
+</body></html>
