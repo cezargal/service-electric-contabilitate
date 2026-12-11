@@ -34,9 +34,10 @@ function buildInvoiceXml(invoice: any) {
   const buyerName = String(invoice.client_denumire || "").trim();
   if (!buyerName) throw new Error("Lipsește denumirea beneficiarului.");
   if (!address) throw new Error("Lipsește adresa beneficiarului; completeaz-o înainte de generarea XML.");
-  const buyerEndpoint = isB2C
-    ? `<cac:PartyIdentification><cbc:ID>0000000000000</cbc:ID></cac:PartyIdentification>`
-    : `<cac:PartyIdentification><cbc:ID>RO${esc(buyerCui)}</cbc:ID></cac:PartyIdentification>`;
+  const cityMatch = address.match(/(?:MUN(?:ICIPIUL)?|ORAȘ|ORAS|COM(?:UNA)?)\\.?\\s*([^,]+)/i);
+  const buyerCity = cityMatch?.[1]?.trim() || (address.length < 45 ? address : "");
+  if (!buyerCity) throw new Error("Nu am putut identifica localitatea beneficiarului din adresă. Completează adresa cu municipiul / orașul / comuna.");
+  const buyerEndpoint = isB2C ? "" : `<cac:PartyIdentification><cbc:ID>RO${esc(buyerCui)}</cbc:ID></cac:PartyIdentification>`;
   const due = invoice.data_scadenta ? `<cbc:DueDate>${dateOnly(invoice.data_scadenta)}</cbc:DueDate>` : "";
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
