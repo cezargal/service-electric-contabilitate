@@ -45,6 +45,7 @@ export default function Home(){
  useEffect(()=>{supabase.auth.getSession().then(({data})=>{setSession(data.session);setLoading(false)});const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>setSession(s));return()=>subscription.unsubscribe()},[]);
  useEffect(()=>{let active=true;if(!session){setMfaState("checking");return()=>{active=false}}setMfaState("checking");setMfaError("");(async()=>{try{const {data:assurance,error:assuranceError}=await supabase.auth.mfa.getAuthenticatorAssuranceLevel();if(assuranceError)throw assuranceError;if(!active)return;if(assurance?.currentLevel==="aal2"){setMfaState("ready");return}const {data:factors,error:factorsError}=await supabase.auth.mfa.listFactors();if(factorsError)throw factorsError;if(!active)return;const verified=(factors?.totp||[]).find((factor:any)=>factor.status==="verified");if(verified){setMfaFactorId(verified.id);setMfaQr("");setMfaSecret("");setMfaState("challenge")}else{setMfaFactorId("");setMfaQr("");setMfaSecret("");setMfaState("setup")}}catch(e:any){if(active){setMfaError(e?.message||"Nu am putut verifica autentificarea în doi pași.");setMfaState("error")}}})();return()=>{active=false}},[session?.access_token,mfaRetry]);
  useEffect(()=>{if(session&&mfaState==="ready")loadData()},[session,mfaState]);
+ useEffect(()=>{setFiscalReceipt(current?.id?localStorage.getItem("service-electric-fiscal-invoice-"+current.id)||"":"")},[current?.id]);
  useEffect(()=>{
   if(!session||mfaState!=="ready")return;
   const params=new URLSearchParams(window.location.search);
