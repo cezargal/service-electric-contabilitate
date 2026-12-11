@@ -10,7 +10,7 @@ function buildInvoiceXml(invoice: any) {
   const lines = Array.isArray(invoice.items) ? invoice.items : [];
   if (!lines.length) throw new Error("Factura nu conține poziții.");
   const issueDate = dateOnly(invoice.data_document);
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(issueDate)) throw new Error("Data facturii nu este validă.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(issueDate)) throw new Error("Data facturii nu este validă.");
   const invoiceId = String(invoice.serie || "") + " " + String(invoice.numar || "");
   const buyerCui = String(invoice.client_cui || "").replace(/^RO/i, "").replace(/[^0-9]/g, "");
   const isB2C = !buyerCui;
