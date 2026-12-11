@@ -240,9 +240,13 @@ export default function Home(){
  setCurrent(invoice);await loadData();setTab("preview");setNotice(sourceRef?"Factura "+data.serie+" "+data.numar+" a fost emisă și asociată fișei "+sourceRef.ticketNumber+".":"Factura "+data.serie+" "+data.numar+" a fost emisă și salvată în baza de date.");setSourceRef(null);
  }
  async function openInvoice(id:string){const {data,error}=await supabase.rpc("app_get_invoice",{p_id:id});if(error){setError(error.message);return}setCurrent(data);setTab("preview")}
+ async function startInvoiceEdit(invoice:any){const {data,error}=await supabase.rpc("app_get_invoice",{p_id:invoice.id});if(error){setError(error.message);return}if(Number(data.total_incasat||0)>0||data.status_anaf||data.xml_e_factura||data.id_descarcare_anaf||data.trimisa_anaf_la){setError("Factura cu încasări sau date SPV nu poate fi modificată.");return}setEditInvoice(data);setEditHeader({serie:data.serie,numar:String(data.numar),data_document:data.data_document,data_scadenta:data.data_scadenta||"",client_denumire:data.client_denumire,client_cui:data.client_cui||"",client_nr_reg_com:data.client_nr_reg_com||"",client_adresa:data.client_adresa||"",client_email:data.client_email||"",observatii:data.observatii||""});setEditLines((data.items||[]).map((x:any)=>({descriere:x.descriere,cantitate:Number(x.cantitate),unitate:x.unitate,pret_unitar:Number(x.pret_unitar),cota_tva:Number(x.cota_tva||0)})));setTab("editInvoice");}
+ async function saveInvoiceEdit(){if(!editInvoice)return;setEditSaving(true);setError("");try{const {error}=await supabase.rpc("app_update_invoice",{p_id:editInvoice.id,p_header:editHeader,p_linii:editLines});if(error)throw error;await loadData();const {data}=await supabase.rpc("app_get_invoice",{p_id:editInvoice.id});setCurrent(data);setEditInvoice(null);setTab("preview");setNotice("Factura a fost actualizată.");}catch(e:any){setError(e.message||"Factura nu a putut fi modificată.");}finally{setEditSaving(false)}}
+ async function loadDeletedInvoices(){const {data,error}=await supabase.rpc("app_list_deleted_invoices");if(error){setError(error.message);return}setDeletedInvoices(data||[])}
+ async function restoreInvoice(id:string){const {error}=await supabase.rpc("app_restore_invoice",{p_id:id});if(error){setError(error.message);return}await loadDeletedInvoices();await loadData();setNotice("Factura a fost restaurată.");}
  async function deleteTestInvoice(invoice:Invoice){
   const label=invoice.serie+" "+invoice.numar;
-  const confirmed=window.confirm("Ștergi definitiv factura de test "+label+" din aplicație? Acțiunea nu poate fi anulată, iar numărul nu va fi renumerotat sau reutilizat automat.");
+  const confirmed=window.confirm("Muți factura în arhiva „Facturi șterse” "+label+" din aplicație? Factura va putea fi restaurată ulterior, iar numărul rămâne rezervat.");
   if(!confirmed)return;
   setDeleteInvoiceBusyId(invoice.id);setError("");setNotice("");
   try{
