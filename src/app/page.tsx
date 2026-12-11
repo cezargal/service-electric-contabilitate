@@ -36,6 +36,7 @@ export default function Home(){
  const [oblioEmail,setOblioEmail]=useState(""),[oblioSecret,setOblioSecret]=useState(""),[oblioCif,setOblioCif]=useState("43594993"),[oblioLoading,setOblioLoading]=useState(false),[oblioResult,setOblioResult]=useState<any>(null);
  const [oblioHistory,setOblioHistory]=useState<any>({documents:[],collectionsList:[],clients:0,collections:0});
  const [collectionDate,setCollectionDate]=useState(""),[collectionAmount,setCollectionAmount]=useState(""),[collectionMethod,setCollectionMethod]=useState("banca"),[collectionReference,setCollectionReference]=useState(""),[collectionNotes,setCollectionNotes]=useState(""),[collectionSaving,setCollectionSaving]=useState(false),[collectionKey,setCollectionKey]=useState("");
+ const [fiscalPaymentMethod,setFiscalPaymentMethod]=useState("numerar"),[fiscalBusy,setFiscalBusy]=useState(false),[fiscalMessage,setFiscalMessage]=useState("");
 
  useEffect(()=>{setDate(today());setCollectionDate(today());setArchivePayDate(today())},[]);
  useEffect(()=>{supabase.auth.getSession().then(({data})=>{setSession(data.session);setLoading(false)});const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>setSession(s));return()=>subscription.unsubscribe()},[]);
@@ -288,6 +289,98 @@ export default function Home(){
   finally{setCollectionSaving(false)}
  }
 
+
+ async function issueInvoiceFiscalReceipt(){
+  if(!current?.id||current.isDraftPreview){setFiscalMessage("Emite mai întâi factura; bonul se poate emite numai pentru o factură salvată.");return}
+  const totalCents=Math.round(Number(current.total||0)*100);
+  const paidCents=Math.round(Number(current.total_incasat||0)*100);
+  const restCents=Math.round(Number(current.rest_de_plata??current.total??0)*100);
+  if(totalCents<=0){setFiscalMessage("Factura nu are un total valid.");return}
+  if(paidCents>0||restCents!==totalCents){setFiscalMessage("Pentru a evita dublarea încasării, emiterea directă cu toate pozițiile este disponibilă doar înainte de orice plată înregistrată. Factura are deja încasări sau sold diferit de total.");return}
+  if(!Array.isArray(current.items)||!current.items.length){setFiscalMessage("Factura nu conține poziții detaliate. Nu voi emite un bon cu date incomplete.");return}
+  const savedReceipt=localStorage.getItem("service-electric-fiscal-invoice-"+current.id);
+  if(savedReceipt){setFiscalMessage("Există deja o încercare de emitere pentru această factură ("+savedReceipt+"). Verifică bonurile în Fisco înainte de orice repetare.");return}
+  setFiscalBusy(true);setFiscalMessage("Verific driverul Fisco și casa de marcat…");
+  let jobId="",printedResult:any=null;
+  try{
+   const fiscalConfig=JSON.parse(localStorage.getItem("service-electric-rjip-fiscal-config-v1")||"{}");
+   if(fiscalConfig.provider&&fiscalConfig.provider!=="fisco")throw new Error("În RJIP este selectat DUDE. Selectează Fisco pentru a folosi interfața verificată.");
+   const base=String(fiscalConfig.base||"http://127.0.0.1:4040/api/v1").replace(/\/+$/,"");
+   const api=async(path:string,options:RequestInit={})=>{
+    const response=await fetch(base+path,{...options,headers:{"Content-Type":"application/json",...(options.headers||{})},cache:"no-store"});
+    const body=await response.json().catch(()=>({}));
+    if(!response.ok||body.ok===false)throw new Error(body.error?.message||body.message||"Fisco a răspuns HTTP "+response.status);
+    return body;
+   };
+   const health=await api("/health");
+   if(!health.printer?.ready)throw new Error("Fisco răspunde, dar casa nu este pregătită: "+(health.printer?.error||health.printer?.status||"verifică hârtia, conexiunea și raportul Z")+".");
+   const vatResponse=await api("/vat-rates");
+   const vatRates=vatResponse.vat||{};
+   const commands:string[]=[];
+   const cuiValue=String(current.client_cui||"").trim();
+   if(cuiValue)commands.push("CF^"+cuiValue.replace(/\^/g,"").slice(0,20));
+   let calculatedCents=0;
+   for(let index=0;index<current.items.length;index++){
+    const line=current.items[index];
+    const name=String(line.descriere||"").replace(/[\r\n]+/g," ").replace(/\^/g," ").trim().slice(0,72);
+    const qtyMilli=Math.round(Number(line.cantitate||0)*1000);
+    const priceCents=Math.round(Number(line.pret_unitar||0)*100);
+    const unit=String(line.unitate||"buc").replace(/\^/g,"").trim().slice(0,6)||"buc";
+    if(!name||qtyMilli<=0||priceCents<0)throw new Error("Poziția "+(index+1)+" are denumire, cantitate sau preț invalid.");
+    const rate=Number(line.cota_tva||0);
+    let vatIndex=5;
+    if(rate>0){
+     const key=Object.keys(vatRates).find(k=>Math.abs(Number(vatRates[k])-rate)<0.001);
+     if(!key||!["A","B","C","D"].includes(key))throw new Error("Cota TVA "+rate+"% de pe poziția "+(index+1)+" nu corespunde unei grupe A–D configurate în casă. Nu emit bonul.");
+     vatIndex=["A","B","C","D"].indexOf(key)+1;
+    }
+    calculatedCents+=Math.round(qtyMilli*priceCents/1000);
+    commands.push("S^"+name+"^"+priceCents+"^"+qtyMilli+"^"+unit+"^"+vatIndex+"^1");
+   }
+   if(calculatedCents!==totalCents)throw new Error("Totalul pozițiilor ("+(calculatedCents/100).toFixed(2)+" lei) nu coincide cu totalul facturii ("+(totalCents/100).toFixed(2)+" lei). Corectează factura înainte de emitere.");
+   const method=fiscalPaymentMethod==="card"?"2":"1";
+   commands.push("P^"+method+"^"+totalCents);
+   const idempotencyKey="invoice-"+String(current.id).replace(/[^a-zA-Z0-9-]/g,"").slice(0,80)+"-"+method;
+   localStorage.setItem("service-electric-fiscal-invoice-"+current.id,"în curs · "+new Date().toLocaleString("ro-RO"));
+   const result=await api("/print?wait=30",{method:"POST",body:JSON.stringify({syntax:"simplu",idempotency_key:idempotencyKey,commands})});
+   jobId=String(result.job_id||"");
+   let status=result.status;
+   if(status==="queued"||status==="processing"){
+    if(!jobId)throw new Error("Fisco a pus bonul în coadă fără să returneze job_id. Nu retrimite comanda.");
+    const started=Date.now();
+    while(Date.now()-started<60000){
+     await new Promise(resolve=>setTimeout(resolve,1000));
+     const state=await api("/status?job_id="+encodeURIComponent(jobId));
+     status=state.status;
+     if(status==="printed"){printedResult=state.result||{};break}
+     if(status==="failed")throw new Error(state.error?.message||"Casa a refuzat tipărirea bonului.");
+    }
+    if(status!=="printed")throw new Error("Bonul nu are încă rezultat final. Job "+jobId+". Verifică starea în Fisco; nu retrimite.");
+   }else if(status==="printed"){printedResult=result.result||{}}
+   else if(status==="failed"){throw new Error(result.error?.message||"Casa a refuzat tipărirea bonului.")}
+   else{throw new Error("Fisco a răspuns cu starea "+(status||"necunoscută")+". Verifică jobul "+jobId+" înainte de orice repetare.")}
+   if(!printedResult?.SlipNumber)throw new Error("Fisco a confirmat procesarea, dar nu a returnat numărul bonului. Verifică jurnalul casei; nu retrimite.");
+   localStorage.setItem("service-electric-fiscal-invoice-"+current.id,"bon "+printedResult.SlipNumber+" · Z "+(printedResult.nZrep||"—"));
+   setFiscalMessage("Bon tipărit nr. "+printedResult.SlipNumber+" · Z "+(printedResult.nZrep||"—")+". Se înregistrează încasarea facturii…");
+   const {data:collection,error:collectionError}=await supabase.rpc("app_register_collection",{
+    p_factura_id:current.id,p_data:today(),p_suma:totalCents/100,p_metoda:fiscalPaymentMethod,
+    p_referinta:"Bon fiscal DATECS nr. "+printedResult.SlipNumber,
+    p_observatii:"Bon emis din factura "+current.serie+" "+current.numar+" · aparat "+(printedResult.DeviceSerial||"—")+" · Z "+(printedResult.nZrep||"—"),
+    p_idempotency_key:"fisco-invoice-collection-"+current.id+"-"+printedResult.SlipNumber
+   });
+   if(collectionError)throw new Error("Bonul fiscal nr. "+printedResult.SlipNumber+" ESTE TIPĂRIT, dar înregistrarea încasării în factură a eșuat: "+collectionError.message+". Nu emite din nou bonul; înregistrează manual încasarea.");
+   const {data:updated,error:readError}=await supabase.rpc("app_get_invoice",{p_id:current.id});
+   if(readError)throw new Error("Bonul fiscal nr. "+printedResult.SlipNumber+" a fost tipărit și încasarea salvată, dar reîncărcarea facturii a eșuat. Redeschide factura; nu emite din nou bonul.");
+   setCurrent(updated);await loadData();
+   setFiscalMessage("Succes: bon fiscal nr. "+printedResult.SlipNumber+" · Z "+(printedResult.nZrep||"—")+" · "+money(totalCents/100)+". Încasarea a fost asociată facturii.");
+   setNotice("Bonul fiscal nr. "+printedResult.SlipNumber+" a fost emis pentru factura "+current.serie+" "+current.numar+" și înregistrat ca încasare "+(fiscalPaymentMethod==="card"?"card":"numerar")+".");
+  }catch(e:any){
+   const msg=e?.message||"Nu am putut emite bonul.";
+   if(jobId||localStorage.getItem("service-electric-fiscal-invoice-"+current.id)==="în curs · "+new Date().toLocaleString("ro-RO"))setFiscalMessage(msg+" Nu retrimite bonul până nu verifici jobul în Fisco.",true);
+   else{localStorage.removeItem("service-electric-fiscal-invoice-"+current.id);setFiscalMessage(msg,true)}
+  }finally{setFiscalBusy(false)}
+ }
+
  if(loading)return <main className="shell">Se încarcă…</main>;
  if(!session)return <main className="shell" style={{maxWidth:460,paddingTop:80}}><div className="panel"><img src="/service-electric-logo.svg" alt="SERVICE ELECTRIC by Cezar Gălățanu" style={{width:"100%",maxWidth:340,height:"auto",display:"block",margin:"0 auto 18px"}}/><h1>Facturare</h1><p className="muted">Autentifică-te pentru a emite facturi. Accesul este restricționat la contul autorizat.</p>{error&&<div className="error">{error}</div>}<form onSubmit={signIn}><div className="field"><label>E-mail</label><input type="email" value={loginEmail} onChange={e=>setLoginEmail(e.target.value)} required/></div><div className="field"><label>Parolă</label><input type="password" value={loginPass} onChange={e=>setLoginPass(e.target.value)} required/></div><button className="btn" style={{width:"100%"}}>Intră în aplicație</button></form></div></main>;
  if(mfaState!=="ready")return <main className="shell" style={{maxWidth:520,paddingTop:60}}><div className="panel"><img src="/service-electric-logo.svg" alt="SERVICE ELECTRIC by Cezar Gălățanu" style={{width:"100%",maxWidth:320,height:"auto",display:"block",margin:"0 auto 18px"}}/><h1>Securizează accesul</h1><p className="muted">Pentru a folosi facturarea, confirmă autentificarea cu doi factori. Folosește o aplicație TOTP precum Google Authenticator, Microsoft Authenticator, Authy sau 1Password.</p>{mfaState==="checking"&&<p>Se verifică nivelul de autentificare…</p>}{mfaState==="error"&&<><div className="error">{mfaError}</div><button className="btn" type="button" onClick={()=>setMfaRetry(v=>v+1)}>Reîncearcă</button></>}{mfaState==="setup"&&<><p>Configurează aplicația de autentificare și scanează codul QR. Recomand să adaugi contul și pe un al doilea dispozitiv de rezervă înainte să continui.</p>{!mfaQr&&<button className="btn" type="button" disabled={mfaBusy} onClick={beginMfaEnrollment}>{mfaBusy?"Se pregătește…":"Configurează autentificarea în doi pași"}</button>}</>}{mfaQr&&<div style={{textAlign:"center",margin:"16px 0"}}><img src={mfaQr.startsWith("data:")?mfaQr:"data:image/svg+xml;utf-8,"+encodeURIComponent(mfaQr)} alt="Cod QR pentru configurarea autentificării" style={{width:220,height:220,background:"#fff",padding:10,border:"1px solid #d0d5dd",borderRadius:8}}/><p className="muted">Dacă nu poți scana codul QR, introdu manual această cheie în aplicația de autentificare:</p><code style={{display:"block",overflowWrap:"anywhere",padding:10,background:"#f2f4f7",borderRadius:8}}>{mfaSecret}</code></div>}{mfaState==="challenge"&&<p>Introdu codul curent de 6 cifre din aplicația de autentificare.</p>}{(mfaState==="challenge"||Boolean(mfaQr))&&<form onSubmit={verifyMfaCode}><div className="field"><label htmlFor="mfaCode">Cod de autentificare</label><input id="mfaCode" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={mfaCode} onChange={e=>setMfaCode(e.target.value.replace(/\D/g,"").slice(0,6))} required/></div>{mfaError&&<div className="error">{mfaError}</div>}<button className="btn" disabled={mfaBusy} style={{width:"100%",marginTop:12}}>{mfaBusy?"Se verifică…":mfaQr?"Activează și continuă":"Verifică și continuă"}</button></form>}{mfaState==="setup"&&!mfaQr&&mfaError&&<div className="error">{mfaError}</div>}<button className="btn secondary" type="button" onClick={signOut} style={{width:"100%",marginTop:12}}>Ieșire din cont</button></div></main>;
@@ -434,6 +527,20 @@ export default function Home(){
    <button className="btn secondary" onClick={()=>setTab(current.isDraftPreview?"new":"invoices")}>{current.isDraftPreview?"← Înapoi la editare":"← Înapoi la facturi"}</button>
    <div style={{display:"flex",gap:8}}>{current.isDraftPreview&&<button className="btn" onClick={issueInvoice}>Emite factura</button>}<button className="btn secondary" onClick={()=>window.print()}>Tipărește factura A4 / Salvează PDF</button></div>
   </div>
+  {!current.isDraftPreview&&<div className="no-print panel" style={{marginBottom:18,border:"1px solid #b7d4c2"}}>
+   <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center",flexWrap:"wrap"}}>
+    <div><h2 style={{margin:"0 0 6px"}}>Casă de marcat DATECS WP-50 MX</h2><div className="muted">Emite bonul cu pozițiile și totalul acestei facturi. Se acceptă numai numerar sau card.</div></div>
+    <span style={{fontWeight:800,color:"#17663a"}}>Fisco local</span>
+   </div>
+   <div className="grid" style={{marginTop:12}}>
+    <div className="field"><label>Modalitate de încasare pe bon</label><select value={fiscalPaymentMethod} onChange={e=>setFiscalPaymentMethod(e.target.value)}><option value="numerar">Numerar</option><option value="card">Card / POS</option></select></div>
+    <div className="field"><label>Total factură</label><input value={money(Number(current.total||0))} readOnly/></div>
+   </div>
+   <button className="btn" disabled={fiscalBusy||Number(current.total_incasat||0)>0||Math.abs(Number(current.rest_de_plata??current.total??0)-Number(current.total||0))>0.005} onClick={issueInvoiceFiscalReceipt}>{fiscalBusy?"Se transmite către DATECS…":"Emite bon fiscal pentru această factură"}</button>
+   {fiscalMessage&&<p className={fiscalMessage.startsWith("Succes:")?"success":"muted"} role="status" style={{marginTop:10}}>{fiscalMessage}</p>}
+   {(Number(current.total_incasat||0)>0||Math.abs(Number(current.rest_de_plata??current.total??0)-Number(current.total||0))>0.005)&&<p className="muted">Bonul complet este dezactivat deoarece factura are deja încasări. Astfel evităm dublarea sumelor.</p>}
+   <p className="muted" style={{marginTop:8}}>Fisco trebuie să ruleze pe același calculator, cu casa conectată. La prima conectare, aprobă accesul pentru domeniul factura.service-electric.ro în fereastra Fisco. Pentru neplătitor TVA se folosește grupa 5 (scutit / neplătitor TVA), conform configurării aparatului.</p>
+  </div>}
   {!current.isDraftPreview&&<div className="no-print panel" style={{marginBottom:18,border:"1px solid #cdd9e8"}}>
    <div style={{display:"flex",justifyContent:"space-between",gap:16,flexWrap:"wrap",alignItems:"center"}}>
     <div><h2 style={{margin:"0 0 6px"}}>Încasare factură</h2><div className="muted">Total: {money(Number(current.total||0))} · Încasat: {money(Number(current.total_incasat||0))} · Rest: <b>{money(Number(current.rest_de_plata??current.total??0))}</b></div></div>
