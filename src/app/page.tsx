@@ -469,7 +469,7 @@ export default function Home(){
     <div className="panel" style={{boxShadow:"none",padding:14,margin:0}}><h3>Furnizor</h3><p><b>{supplierPreview.invoice.supplierName||supplierPreview.message?.supplierCif||"—"}</b></p><p>CUI: {supplierPreview.invoice.supplierCif||supplierPreview.message?.supplierCif||"—"}</p><p>{supplierPreview.invoice.supplierAddress||"Adresă indisponibilă în XML"}</p><p><b>Factură:</b> {supplierPreview.invoice.invoiceNumber||"—"}</p><p><b>Data emiterii:</b> {supplierPreview.invoice.invoiceDate||"—"}</p><p><b>Scadență:</b> {supplierPreview.invoice.dueDate||"—"}</p></div>
     <div className="panel" style={{boxShadow:"none",padding:14,margin:0}}><h3>Destinatar</h3><p><b>{supplierPreview.invoice.customerName||"—"}</b></p><p>CUI: {supplierPreview.invoice.customerCif||"—"}</p><p>{supplierPreview.invoice.customerAddress||"Adresă indisponibilă în XML"}</p><div style={{marginTop:12,borderTop:"1px solid #e8edf3",paddingTop:10}}><p>Valoare fără TVA: <b>{money(Number(supplierPreview.invoice.subtotal||0))}</b></p><p>TVA: <b>{money(Number(supplierPreview.invoice.vatTotal||0))}</b></p><p style={{fontSize:17}}>Total factură: <b>{money(Number(supplierPreview.invoice.total||0))}</b></p><p>Poziții: {supplierPreview.invoice.lines?.length||0}</p></div></div>
    </div>
-   {supplierPreview.invoice.lines?.length>0&&<div style={{marginTop:18}}><h3>Produse și servicii</h3><div className="scroll"><table className="table" style={{minWidth:850}}><thead><tr><th>Descriere</th><th>Cod</th><th>Cantitate</th><th>UM</th><th>Preț unitar</th><th>Valoare</th><th>TVA %</th><th>TVA</th></tr></thead><tbody>{supplierPreview.invoice.lines.map((line:any,i:number)=><tr key={i}><td>{line.description||"—"}</td><td>{line.itemCode||"—"}</td><td>{line.quantity||"—"}</td><td>{line.unit||"—"}</td><td>{line.unitPrice||"—"}</td><td>{line.lineTotal||"—"}</td><td>{line.taxPercent||"—"}</td><td>{line.taxAmount||"—"}</td></tr>)}</tbody></table></div></div>}
+   {supplierPreview.invoice.lines?.length>0&&<div style={{marginTop:18}}><h3>Produse și servicii</h3><div className="scroll"><table className="table" style={{minWidth:850}}><thead><tr><th>Descriere</th><th>Cod</th><th>Cantitate</th><th>UM</th><th>Preț unitar (RON)</th><th>Valoare</th><th>TVA %</th><th>TVA</th></tr></thead><tbody>{supplierPreview.invoice.lines.map((line:any,i:number)=><tr key={i}><td>{line.description||"—"}</td><td>{line.itemCode||"—"}</td><td>{line.quantity||"—"}</td><td>{line.unit||"—"}</td><td>{line.unitPrice||"—"}</td><td>{line.lineTotal||"—"}</td><td>{line.taxPercent||"—"}</td><td>{line.taxAmount||"—"}</td></tr>)}</tbody></table></div></div>}
    <h3 style={{marginTop:20}}>Detalii pentru RJIP</h3>
    <div className="grid">
     <div className="field"><label>Metoda de plată efectivă</label><select value={supplierPaymentMethod} onChange={e=>setSupplierPaymentMethod(e.target.value)} required><option value="">Alege metoda</option><option value="numerar">Numerar</option><option value="card">Card / POS</option><option value="banca">Transfer bancar</option><option value="ordin de plata">Ordin de plată</option><option value="alta">Altă metodă</option></select></div>
@@ -609,13 +609,10 @@ export default function Home(){
      <th style={{border:"1px solid #222",color:"#111"}}>Cantitate</th>
      <th style={{border:"1px solid #222",color:"#111"}}>Preț unitar</th>
      <th style={{border:"1px solid #222",color:"#111"}}>Valoare</th>
-     <th style={{border:"1px solid #222",color:"#111"}}>Cota TVA</th>
-     <th style={{border:"1px solid #222",color:"#111"}}>Valoare TVA</th>
+
     </tr></thead>
     <tbody>{(current.items||[]).map((x:any,i:number)=>{
       const net=Number(x.valoare_totala??(Number(x.cantitate||0)*Number(x.pret_unitar||0)));
-      const rate=Number(x.cota_tva||0);
-      const vat=net*rate/100;
       return <tr key={x.id||i}>
        <td style={{border:"1px solid #ccc"}}>{i+1}</td>
        <td style={{border:"1px solid #ccc"}}>{x.descriere}</td>
@@ -623,15 +620,12 @@ export default function Home(){
        <td style={{border:"1px solid #ccc"}}>{Number(x.cantitate||0).toLocaleString("ro-RO")}</td>
        <td style={{border:"1px solid #ccc"}}>{money(Number(x.pret_unitar||0))}</td>
        <td style={{border:"1px solid #ccc"}}>{money(net)}</td>
-       <td style={{border:"1px solid #ccc"}}>{rate}%</td>
-       <td style={{border:"1px solid #ccc"}}>{money(vat)}</td>
       </tr>
     })}</tbody>
    </table>
    <div style={{display:"flex",justifyContent:"flex-end",marginTop:18}}>
     <div style={{minWidth:270,lineHeight:1.8}}>
      <div style={{display:"flex",justifyContent:"space-between",gap:20}}><span>Total valoare</span><b>{money(Number(current.total_fara_tva??current.total??0))}</b></div>
-     <div style={{display:"flex",justifyContent:"space-between",gap:20}}><span>Total TVA</span><b>{money(Number(current.total_tva||0))}</b></div>
      <div style={{borderTop:"1px solid #222",marginTop:6,paddingTop:7,display:"flex",justifyContent:"space-between",gap:20,fontSize:17,fontWeight:800}}><span>TOTAL DE PLATĂ</span><span>{money(Number(current.total))}</span></div>
     </div>
    </div>
