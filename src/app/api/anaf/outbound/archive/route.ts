@@ -38,7 +38,7 @@ export async function GET(request:NextRequest){
  try{
   const db=createClient(url,anon,{global:{headers:{Authorization:"Bearer "+token}},auth:{persistSession:false,autoRefreshToken:false}});
   const {data:invoice,error}=await db.rpc("app_get_invoice",{p_id:invoiceId});
-  if(error||!invoice?.id_descarcare_anaf||String(invoice.status_anaf).toLowerCase()!=="ok")return NextResponse.json({error:"Factura nu este confirmată de ANAF sau nu are index de descărcare."},{status:409});
+  if(error||!invoice?.id_descarcare_anaf)return NextResponse.json({error:"Factura nu are indexul de descărcare ANAF salvat. Verifică statusul SPV și reîncarcă factura."},{status:409});
   const {data:credentials,error:credError}=await db.rpc("get_anaf_oauth_tokens",{p_secret:secret});
   if(credError||!credentials?.[0]?.access_token_enc)return NextResponse.json({error:"Autorizarea ANAF nu este disponibilă."},{status:401});
   if(credentials[0].expires_at&&new Date(credentials[0].expires_at).getTime()<=Date.now()+60000)return NextResponse.json({error:"Token ANAF expirat. Reconectează certificatul."},{status:401});
