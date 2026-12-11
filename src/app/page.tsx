@@ -644,7 +644,7 @@ body *{visibility:hidden!important}
 #invoice-preview-print .invoice-top{display:flex!important;align-items:flex-start!important;min-height:0!important;margin:0 0 7mm!important;padding:0!important;gap:8mm!important}
 #invoice-preview-print .invoice-top>div:first-child{flex:0 1 48%!important}
 #invoice-preview-print .invoice-top>div:last-child{flex:1 1 52%!important;text-align:right!important}
-#invoice-preview-print .invoice-top img{width:57mm!important;max-width:57mm!important;max-height:24mm!important}
+#invoice-preview-print .invoice-top img{width:62mm!important;max-width:62mm!important;max-height:27mm!important}
 #invoice-preview-print>div:nth-child(2){display:grid!important;grid-template-columns:1fr 1fr!important;gap:8mm!important;margin:0 0 7mm!important}
 #invoice-preview-print>div:nth-child(2)>section{min-width:0!important}
 #invoice-preview-print>div:nth-child(2)>section>div:first-child{font-size:10pt!important;padding:2mm!important;margin-bottom:2mm!important}
@@ -727,9 +727,9 @@ body *{visibility:hidden!important}
    <section className="invoice-preview-column" style={{minWidth:0,background:"#e9edf2",padding:14,borderRadius:12,overflow:"auto"}}>
   <div id="invoice-preview-print" className="invoice-print print-target" style={{width:"100%",maxWidth:850,margin:"0 auto",padding:"26px 30px 30px",minHeight:900,background:"#fff",boxShadow:"0 2px 12px rgba(15,23,42,.14)",color:"#111",fontFamily:"Arial,Helvetica,sans-serif",fontSize:13}}>
    <div className="invoice-top" style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:24,marginBottom:22,minHeight:0}}>
-    <div style={{flex:"0 1 48%",display:"flex",justifyContent:"flex-start",alignItems:"flex-start",minWidth:0}}><img src="/service-electric-logo.svg" alt="SERVICE ELECTRIC by Cezar Gălățanu" style={{width:250,maxWidth:"100%",maxHeight:82,height:"auto",objectFit:"contain",display:"block"}}/></div>
+    <div style={{flex:"0 1 48%",display:"flex",justifyContent:"flex-start",alignItems:"flex-start",minWidth:0}}><img src="/service-electric-logo.svg" alt="SERVICE ELECTRIC by Cezar Gălățanu" style={{width:270,maxWidth:"100%",maxHeight:88,height:"auto",objectFit:"contain",display:"block"}}/></div>
     <div style={{flex:"1 1 52%",minWidth:0,textAlign:"right"}}>
-     <div style={{fontSize:29,fontWeight:800,letterSpacing:.4,lineHeight:1.1}}>FACTURĂ</div>
+     <div style={{fontSize:29,fontWeight:800,letterSpacing:.4,lineHeight:1.1}}>FACTURA</div>
      <div style={{fontWeight:700,marginTop:8}}>Serie/Număr: {current.serie} / {current.numar}</div>
      <div style={{fontWeight:700,marginTop:5}}>Data: {current.data_document}</div>
      {current.data_scadenta&&<div style={{marginTop:5}}>Data scadență: {current.data_scadenta}</div>}
