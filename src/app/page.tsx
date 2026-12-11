@@ -641,24 +641,24 @@ body *{visibility:hidden!important}
 .invoice-workspace{display:block!important;width:190mm!important;max-width:190mm!important;margin:0!important;padding:0!important}
 .invoice-preview-column{display:block!important;position:static!important;width:190mm!important;max-width:190mm!important;padding:0!important;margin:0!important;overflow:visible!important;background:#fff!important;border:0!important}
 #invoice-preview-print{display:block!important;position:absolute!important;top:0!important;left:10mm!important;width:190mm!important;max-width:190mm!important;min-height:0!important;height:auto!important;margin:0!important;padding:0!important;box-shadow:none!important;background:#fff!important;box-sizing:border-box!important;font-size:10pt!important;line-height:1.35!important}
-#invoice-preview-print .invoice-top{display:flex!important;align-items:flex-start!important;min-height:0!important;margin:0 0 7mm!important;padding:0!important;gap:8mm!important}
+#invoice-preview-print .invoice-top{display:flex!important;align-items:flex-start!important;min-height:0!important;margin:0 0 9mm!important;padding:0!important;gap:8mm!important}
 #invoice-preview-print .invoice-top>div:first-child{flex:0 1 48%!important}
 #invoice-preview-print .invoice-top>div:last-child{flex:1 1 52%!important;text-align:right!important}
-#invoice-preview-print .invoice-top img{width:62mm!important;max-width:62mm!important;max-height:27mm!important}
-#invoice-preview-print>div:nth-child(2){display:grid!important;grid-template-columns:1fr 1fr!important;gap:8mm!important;margin:0 0 7mm!important}
+#invoice-preview-print .invoice-top img{width:66mm!important;max-width:66mm!important;max-height:30mm!important}
+#invoice-preview-print>div:nth-child(2){display:grid!important;grid-template-columns:1fr 1fr!important;gap:8mm!important;margin:0 0 9mm!important}
 #invoice-preview-print>div:nth-child(2)>section{min-width:0!important}
 #invoice-preview-print>div:nth-child(2)>section>div:first-child{font-size:10pt!important;padding:2mm!important;margin-bottom:2mm!important}
 #invoice-preview-print>div:nth-child(2)>section>div:nth-child(2){font-size:9.5pt!important;line-height:1.4!important}
 #invoice-preview-print .invoice-items-table{width:100%!important;table-layout:fixed!important;border-collapse:collapse!important;margin:0!important}
-#invoice-preview-print .invoice-items-table th,#invoice-preview-print .invoice-items-table td{font-size:9pt!important;line-height:1.3!important;padding:2.2mm 1.8mm!important;vertical-align:middle!important;overflow-wrap:break-word!important;word-break:normal!important}
+#invoice-preview-print .invoice-items-table th,#invoice-preview-print .invoice-items-table td{font-size:9.5pt!important;line-height:1.35!important;padding:2.6mm 1.8mm!important;vertical-align:middle!important;overflow-wrap:break-word!important;word-break:normal!important}
 #invoice-preview-print .invoice-items-table th:nth-child(1),#invoice-preview-print .invoice-items-table td:nth-child(1){white-space:nowrap!important;text-align:center!important}
 #invoice-preview-print .invoice-items-table th:nth-child(2),#invoice-preview-print .invoice-items-table td:nth-child(2){padding-left:3mm!important;padding-right:3mm!important;text-align:left!important}
 #invoice-preview-print .invoice-items-table th:nth-child(3),#invoice-preview-print .invoice-items-table td:nth-child(3){text-align:center!important;white-space:nowrap!important}
 #invoice-preview-print .invoice-items-table th:nth-child(4),#invoice-preview-print .invoice-items-table td:nth-child(4),#invoice-preview-print .invoice-items-table th:nth-child(5),#invoice-preview-print .invoice-items-table td:nth-child(5),#invoice-preview-print .invoice-items-table th:nth-child(6),#invoice-preview-print .invoice-items-table td:nth-child(6){text-align:right!important;white-space:nowrap!important}
 #invoice-preview-print .invoice-items-table thead{display:table-header-group!important}
 #invoice-preview-print .invoice-items-table tr{break-inside:avoid!important;page-break-inside:avoid!important}
-#invoice-preview-print>div:nth-last-child(2){margin-top:6mm!important}
-#invoice-preview-print>div:last-child{margin-top:8mm!important;padding-top:3mm!important;font-size:9pt!important}
+#invoice-preview-print>div:nth-last-child(2){margin-top:8mm!important}
+#invoice-preview-print>div:last-child{margin-top:10mm!important;padding-top:3mm!important;font-size:9pt!important}
 }`}</style>
   <div className="no-print" style={{display:"flex",justifyContent:"space-between",marginBottom:20}}>
    <button className="btn secondary" onClick={()=>setTab(current.isDraftPreview?"new":"invoices")}>{current.isDraftPreview?"← Înapoi la editare":"← Înapoi la facturi"}</button>
@@ -727,7 +727,7 @@ body *{visibility:hidden!important}
    <section className="invoice-preview-column" style={{minWidth:0,background:"#e9edf2",padding:14,borderRadius:12,overflow:"auto"}}>
   <div id="invoice-preview-print" className="invoice-print print-target" style={{width:"100%",maxWidth:850,margin:"0 auto",padding:"26px 30px 30px",minHeight:900,background:"#fff",boxShadow:"0 2px 12px rgba(15,23,42,.14)",color:"#111",fontFamily:"Arial,Helvetica,sans-serif",fontSize:13}}>
    <div className="invoice-top" style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:24,marginBottom:22,minHeight:0}}>
-    <div style={{flex:"0 1 48%",display:"flex",justifyContent:"flex-start",alignItems:"flex-start",minWidth:0}}><img src="/service-electric-logo.svg" alt="SERVICE ELECTRIC by Cezar Gălățanu" style={{width:270,maxWidth:"100%",maxHeight:88,height:"auto",objectFit:"contain",display:"block"}}/></div>
+    <div style={{flex:"0 1 48%",display:"flex",justifyContent:"flex-start",alignItems:"flex-start",minWidth:0}}><img src="/service-electric-logo.svg" alt="SERVICE ELECTRIC by Cezar Gălățanu" style={{width:290,maxWidth:"100%",maxHeight:94,height:"auto",objectFit:"contain",display:"block"}}/></div>
     <div style={{flex:"1 1 52%",minWidth:0,textAlign:"right"}}>
      <div style={{fontSize:29,fontWeight:800,letterSpacing:.4,lineHeight:1.1}}>FACTURA</div>
      <div style={{fontWeight:700,marginTop:8}}>Serie/Număr: {current.serie} / {current.numar}</div>
