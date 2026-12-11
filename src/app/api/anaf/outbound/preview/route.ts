@@ -26,7 +26,7 @@ function buildInvoiceXml(invoice: any, buyerIsVatPayer: boolean) {
     return `<cac:InvoiceLine>
       <cbc:ID>${i + 1}</cbc:ID><cbc:InvoicedQuantity unitCode="C62">${qty}</cbc:InvoicedQuantity>
       <cbc:LineExtensionAmount currencyID="RON">${amount(lineNet)}</cbc:LineExtensionAmount>
-      <cac:Item><cbc:Name>${esc(l.denumire || l.descriere)}</cbc:Name><cac:ClassifiedTaxCategory><cbc:ID>O</cbc:ID><cbc:TaxExemptionReasonCode>VATEX-EU-O</cbc:TaxExemptionReasonCode><cbc:TaxExemptionReason>Neplătitor de TVA</cbc:TaxExemptionReason><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:ClassifiedTaxCategory></cac:Item>
+      <cac:Item><cbc:Name>${esc(l.denumire || l.descriere)}</cbc:Name><cac:ClassifiedTaxCategory><cbc:ID>O</cbc:ID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:ClassifiedTaxCategory></cac:Item>
       <cac:Price><cbc:PriceAmount currencyID="RON">${amount(price)}</cbc:PriceAmount><cbc:BaseQuantity unitCode="C62">1</cbc:BaseQuantity></cac:Price>
     </cac:InvoiceLine>`;
   }).join("");
@@ -37,7 +37,7 @@ function buildInvoiceXml(invoice: any, buyerIsVatPayer: boolean) {
   const cityMatch = address.match(/(?:MUN(?:ICIPIUL)?|ORAȘ|ORAS|COM(?:UNA)?)\.?\s*([^,]+)/i);
   const buyerCity = cityMatch?.[1]?.trim() || (address.length < 45 ? address : "");
   if (!buyerCity) throw new Error("Nu am putut identifica localitatea beneficiarului din adresă. Completează adresa cu municipiul / orașul / comuna.");
-  const buyerEndpoint = isB2C ? "" : `<cac:PartyIdentification><cbc:ID>RO${esc(buyerCui)}</cbc:ID></cac:PartyIdentification>`;
+  const buyerEndpoint = isB2C ? "" : `<cac:PartyIdentification><cbc:ID>${esc(buyerCui)}</cbc:ID></cac:PartyIdentification>`;
   const due = invoice.data_scadenta ? `<cbc:DueDate>${dateOnly(invoice.data_scadenta)}</cbc:DueDate>` : "";
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
@@ -45,20 +45,20 @@ function buildInvoiceXml(invoice: any, buyerIsVatPayer: boolean) {
   <cbc:ID>${esc(invoiceId)}</cbc:ID><cbc:IssueDate>${issueDate}</cbc:IssueDate>${due}
   <cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode><cbc:DocumentCurrencyCode>RON</cbc:DocumentCurrencyCode>
   <cac:AccountingSupplierParty><cac:Party>
-    <cac:PartyName><cbc:Name>GĂLĂȚANU CEZAR ÎNTREPRINDERE INDIVIDUALĂ</cbc:Name></cac:PartyName>
-    <cac:PostalAddress><cbc:StreetName>Mândrești, Vlădeni</cbc:StreetName><cbc:CityName>Botoșani</cbc:CityName><cac:Country><cbc:IdentificationCode>RO</cbc:IdentificationCode></cac:Country></cac:PostalAddress>
-    <cac:PartyTaxScheme><cbc:CompanyID>43594993</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme>
+    <cac:PartyIdentification><cbc:ID>43594993</cbc:ID></cac:PartyIdentification>
+    <cac:PostalAddress><cbc:StreetName>G MINDRESTI</cbc:StreetName><cbc:CityName>SAT MANDRESTI COM. VLADENI</cbc:CityName><cbc:CountrySubentity>RO-BT</cbc:CountrySubentity><cac:Country><cbc:IdentificationCode>RO</cbc:IdentificationCode></cac:Country></cac:PostalAddress>
+    <cac:PartyTaxScheme><cbc:CompanyID>43594993</cbc:CompanyID><cac:TaxScheme/></cac:PartyTaxScheme>
     <cac:PartyLegalEntity><cbc:RegistrationName>GĂLĂȚANU CEZAR ÎNTREPRINDERE INDIVIDUALĂ</cbc:RegistrationName><cbc:CompanyID>F2021000025079</cbc:CompanyID></cac:PartyLegalEntity>
     <cac:Contact><cbc:Telephone>0733928730</cbc:Telephone><cbc:ElectronicMail>office@service-electric.ro</cbc:ElectronicMail></cac:Contact>
   </cac:Party></cac:AccountingSupplierParty>
   <cac:AccountingCustomerParty><cac:Party>${buyerEndpoint}
     <cac:PartyName><cbc:Name>${esc(buyerName)}</cbc:Name></cac:PartyName>
-    <cac:PostalAddress><cbc:StreetName>${esc(address)}</cbc:StreetName><cbc:CityName>Botoșani</cbc:CityName><cac:Country><cbc:IdentificationCode>RO</cbc:IdentificationCode></cac:Country></cac:PostalAddress>
+    <cac:PostalAddress><cbc:StreetName>${esc(address)}</cbc:StreetName><cbc:CityName>${esc(buyerCity.toUpperCase())}</cbc:CityName><cbc:CountrySubentity>RO-BT</cbc:CountrySubentity><cac:Country><cbc:IdentificationCode>RO</cbc:IdentificationCode></cac:Country></cac:PostalAddress>
     ${!isB2C && buyerIsVatPayer ? `<cac:PartyTaxScheme><cbc:CompanyID>RO${esc(buyerCui)}</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme>` : ""}
     <cac:PartyLegalEntity><cbc:RegistrationName>${esc(buyerName)}</cbc:RegistrationName>${!isB2C ? `<cbc:CompanyID>${esc(buyerCui)}</cbc:CompanyID>` : ""}</cac:PartyLegalEntity>
     ${invoice.client_email ? `<cac:Contact><cbc:ElectronicMail>${esc(invoice.client_email)}</cbc:ElectronicMail></cac:Contact>` : ""}
   </cac:Party></cac:AccountingCustomerParty>
-  <cac:TaxTotal><cbc:TaxAmount currencyID="RON">0.00</cbc:TaxAmount><cac:TaxSubtotal><cbc:TaxableAmount currencyID="RON">${amount(net)}</cbc:TaxableAmount><cbc:TaxAmount currencyID="RON">0.00</cbc:TaxAmount><cac:TaxCategory><cbc:ID>O</cbc:ID><cbc:TaxExemptionReasonCode>VATEX-EU-O</cbc:TaxExemptionReasonCode><cbc:TaxExemptionReason>Neplătitor de TVA</cbc:TaxExemptionReason><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:TaxCategory></cac:TaxSubtotal></cac:TaxTotal>
+  <cac:TaxTotal><cbc:TaxAmount currencyID="RON">0.00</cbc:TaxAmount><cac:TaxSubtotal><cbc:TaxableAmount currencyID="RON">${amount(net)}</cbc:TaxableAmount><cbc:TaxAmount currencyID="RON">0.00</cbc:TaxAmount><cac:TaxCategory><cbc:ID>O</cbc:ID><cbc:TaxExemptionReasonCode>VATEX-EU-O</cbc:TaxExemptionReasonCode><cbc:TaxExemptionReason>Entitatea nu este inregistrata in scopuri de TVA</cbc:TaxExemptionReason><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:TaxCategory></cac:TaxSubtotal></cac:TaxTotal>
   <cac:LegalMonetaryTotal><cbc:LineExtensionAmount currencyID="RON">${amount(net)}</cbc:LineExtensionAmount><cbc:TaxExclusiveAmount currencyID="RON">${amount(net)}</cbc:TaxExclusiveAmount><cbc:TaxInclusiveAmount currencyID="RON">${amount(total)}</cbc:TaxInclusiveAmount><cbc:PayableAmount currencyID="RON">${amount(total)}</cbc:PayableAmount></cac:LegalMonetaryTotal>
   ${xmlLines}
 </Invoice>`;
