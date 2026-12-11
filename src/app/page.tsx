@@ -733,7 +733,7 @@ export default function Home(){
     </section>
    </div>
    <table className="invoice-items-table" style={{marginTop:8,border:"1px solid #222",tableLayout:"fixed",width:"100%",borderCollapse:"collapse"}}>
-    <colgroup><col style={{width:"4%"}}/><col style={{width:"50%"}}/><col style={{width:"7%"}}/><col style={{width:"9%"}}/><col style={{width:"15%"}}/><col style={{width:"15%"}}/></colgroup>
+    <colgroup><col style={{width:"7%"}}/><col style={{width:"45%"}}/><col style={{width:"7%"}}/><col style={{width:"9%"}}/><col style={{width:"16%"}}/><col style={{width:"16%"}}/></colgroup>
     <thead><tr>
      <th style={{border:"1px solid #222",color:"#111",padding:"7px 4px",textAlign:"center",whiteSpace:"normal",fontSize:9,lineHeight:1.1}}><span>Nr.<br/>crt.</span></th>
      <th style={{border:"1px solid #222",color:"#111",padding:"8px 7px",textAlign:"left",fontSize:9}}>Denumirea produselor sau a serviciilor</th>
