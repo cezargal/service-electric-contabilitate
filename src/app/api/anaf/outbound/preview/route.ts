@@ -34,7 +34,7 @@ function buildInvoiceXml(invoice: any) {
   const buyerName = String(invoice.client_denumire || "").trim();
   if (!buyerName) throw new Error("Lipsește denumirea beneficiarului.");
   if (!address) throw new Error("Lipsește adresa beneficiarului; completeaz-o înainte de generarea XML.");
-  const cityMatch = address.match(/(?:MUN(?:ICIPIUL)?|ORAȘ|ORAS|COM(?:UNA)?)\\.?\\s*([^,]+)/i);
+  const cityMatch = address.match(/(?:MUN(?:ICIPIUL)?|ORAȘ|ORAS|COM(?:UNA)?)\.?\s*([^,]+)/i);
   const buyerCity = cityMatch?.[1]?.trim() || (address.length < 45 ? address : "");
   if (!buyerCity) throw new Error("Nu am putut identifica localitatea beneficiarului din adresă. Completează adresa cu municipiul / orașul / comuna.");
   const buyerEndpoint = isB2C ? "" : `<cac:PartyIdentification><cbc:ID>RO${esc(buyerCui)}</cbc:ID></cac:PartyIdentification>`;
@@ -74,7 +74,7 @@ export async function POST(request: NextRequest) {
     if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: "ID factură invalid." }, { status: 400 });
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+    const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
     if (!url || !key || !token) return NextResponse.json({ error: "Sesiune invalidă." }, { status: 401 });
     const client = createClient(url, key, { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false, autoRefreshToken: false } });
     const { data, error } = await client.rpc("app_get_invoice", { p_id: id });
