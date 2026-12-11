@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
     const invoiceId = String(body?.invoiceId || "");
     if (!/^[0-9a-f-]{36}$/i.test(invoiceId)) return NextResponse.json({ error: "ID factură invalid." }, { status: 400 });
 
-    const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+    const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
     if (!token) return NextResponse.json({ error: "Sesiune invalidă." }, { status: 401 });
 
     // Rebuild and revalidate the exact XML immediately before upload. No cached preview is trusted.
