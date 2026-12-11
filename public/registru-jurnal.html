@@ -114,6 +114,12 @@ h2{font-size:16px;margin:0 0 4px;color:var(--navy)}.muted{font-size:11px;color:v
  <div class="muted">Fisco Driver rulează local pe calculator și expune API-ul HTTP la 127.0.0.1:4040. Pentru apel din browser, adaugă domeniul exact al RJIP în HttpApiAllowedOrigins din settings.ini. Nu folosi „*” în configurarea permanentă.</div>
 </section>
 <section class="panel">
+ <h2>Test imprimare — document nefiscal</h2>
+ <p class="muted">Tipărește doar text informativ prin comanda Fisco „42”. Nu conține articole, prețuri sau plăți și nu se salvează în registrul de încasări. Nu este bon fiscal.</p>
+ <div class="actions"><button class="btn secondary" type="button" id="printNonFiscalTest">Tipărește bon nefiscal de test</button></div>
+ <div id="nonFiscalTestMsg" class="message" role="status">Testul nu a fost executat.</div>
+</section>
+<section class="panel">
  <h2>Emiterea bonului fiscal</h2>
  <div class="formgrid">
   <div class="field span2"><label for="fiscalDescription">Denumire produs / serviciu</label><input id="fiscalDescription" maxlength="120" placeholder="Ex.: Servicii intervenție"></div>
@@ -519,6 +525,30 @@ $('saveFiscalConfig').addEventListener('click',()=>{const cfg=fiscalConfig();if(
 $('testFisco').addEventListener('click',async()=>{try{fiscalMessage('fiscalConnectionMsg','Verific API-ul local Fisco…');const r=await fiscoRequest('/health');const p=r.printer||{};fiscalMessage('fiscalConnectionMsg','API Fisco funcțional. Driver: '+(r.server||'running')+'. Casa: '+(p.ready?'pregătită':(p.status||'nepregătită'))+(p.error?' · '+p.error:'')+'.');}catch(e){fiscalMessage('fiscalConnectionMsg',e.message,true);}});
 $('readFiscoDevice').addEventListener('click',async()=>{try{fiscalMessage('fiscalConnectionMsg','Citesc identificarea casei…');const r=await fiscoRequest('/device');const d=r.device||r;fiscalMessage('fiscalConnectionMsg','Casa identificată: '+(d.model||d.Model||'model necunoscut')+' · Serie: '+(d.serial||d.DeviceSerial||'—')+' · Ultimul bon: '+(d.last?.receipt_number||d.last?.document_number||'—')+'.');}catch(e){fiscalMessage('fiscalConnectionMsg',e.message,true);}});
 $('readFiscoVat').addEventListener('click',async()=>{try{const r=await fiscoRequest('/vat-rates');const v=r.vat||{};['A','B','C','D'].forEach(k=>{if(v[k]!==undefined)$('fiscalVat'+k).value=v[k]});fiscalMessage('fiscalConnectionMsg','Cotele TVA au fost citite din casa. Verifică-le și apasă „Salvează configurarea”.');}catch(e){fiscalMessage('fiscalConnectionMsg',e.message,true);}});
+$('printNonFiscalTest').addEventListener('click',async()=>{
+ const btn=$('printNonFiscalTest');
+ const confirmText='Tipăresc un DOCUMENT NEFISCAL de test pe DATECS WP-50 MX?\\n\\nNu conține vânzări sau plăți și nu se înregistrează în RJIP.';
+ if(!window.confirm(confirmText))return;
+ btn.disabled=true;
+ fiscalMessage('nonFiscalTestMsg','Verific driverul și trimit numai text nefiscal către imprimantă…');
+ try{
+  const stamp=new Date().toLocaleString('ro-RO');
+  const commands=[
+   '42,SERVICE ELECTRIC^1^^^^1^',
+   '42,TEST NEFISCAL^^^^^1^',
+   '42,DATECS WP-50 MX^^^^^1^',
+   '42,Test comunicare USB^^^^^1^',
+   '42,'+stamp+'^^^^^1^'
+  ];
+  const result=await fiscoRequest('/print?wait=30',{method:'POST',body:JSON.stringify({syntax:'simplu',commands})});
+  if(result.status!=='printed'){
+   fiscalMessage('nonFiscalTestMsg','Driverul nu a confirmat tipărirea (stare: '+(result.status||'necunoscută')+'). Verifică Fisco înainte de a repeta.',true);
+   return;
+  }
+  fiscalMessage('nonFiscalTestMsg','Documentul NEFISCAL de test a fost confirmat de Fisco. Nu s-a creat nicio încasare în RJIP.');
+ }catch(e){fiscalMessage('nonFiscalTestMsg',e.message||String(e),true);}
+ finally{btn.disabled=false;}
+});
 $('issueFiscalReceipt').addEventListener('click',async()=>{
  const cfg=fiscalConfig(),name=$('fiscalDescription').value.trim(),qty=Number($('fiscalQty').value),price=Number($('fiscalPrice').value),vat=$('fiscalVat').value,payment=$('fiscalPayment').value;
  if(cfg.provider!=='fisco'){fiscalMessage('fiscalIssueMsg','Emitere indisponibilă pentru DUDE până la verificarea protocolului său.',true);return;}
