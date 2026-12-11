@@ -1,0 +1,87 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
+import { authorizeOwner } from "@/lib/owner-auth";
+
+const esc = (value: unknown) => String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+const amount = (value: unknown) => Number(value || 0).toFixed(2);
+const dateOnly = (value: unknown) => String(value || "").slice(0, 10);
+
+function buildInvoiceXml(invoice: any) {
+  const lines = Array.isArray(invoice.items) ? invoice.items : [];
+  if (!lines.length) throw new Error("Factura nu conține poziții.");
+  const issueDate = dateOnly(invoice.data_document);
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(issueDate)) throw new Error("Data facturii nu este validă.");
+  const invoiceId = String(invoice.serie || "") + " " + String(invoice.numar || "");
+  const buyerCui = String(invoice.client_cui || "").replace(/^RO/i, "").replace(/[^0-9]/g, "");
+  const isB2C = !buyerCui;
+  const net = lines.reduce((s: number, l: any) => s + Number(l.valoare_fara_tva ?? Number(l.cantitate || 0) * Number(l.pret_unitar || 0)), 0);
+  const vat = lines.reduce((s: number, l: any) => s + Number(l.valoare_tva || 0), 0);
+  const total = Number(invoice.total || net + vat);
+  if (!(total > 0) || Math.abs(total - net - vat) > 0.02) throw new Error("Totalurile facturii nu se reconciliază.");
+  const xmlLines = lines.map((l: any, i: number) => {
+    const qty = Number(l.cantitate || 0), price = Number(l.pret_unitar || 0);
+    const lineNet = Number(l.valoare_fara_tva ?? qty * price);
+    if (!String(l.denumire || l.descriere || "").trim() || qty <= 0 || price < 0) throw new Error("Poziția " + (i + 1) + " are date incomplete.");
+    if (Number(l.cota_tva || 0) !== 0 || Number(l.valoare_tva || 0) !== 0) throw new Error("Generatorul este configurat momentan doar pentru facturi fără TVA.");
+    return `<cac:InvoiceLine>
+      <cbc:ID>${i + 1}</cbc:ID><cbc:InvoicedQuantity unitCode="C62">${qty}</cbc:InvoicedQuantity>
+      <cbc:LineExtensionAmount currencyID="RON">${amount(lineNet)}</cbc:LineExtensionAmount>
+      <cac:Item><cbc:Name>${esc(l.denumire || l.descriere)}</cbc:Name><cac:ClassifiedTaxCategory><cbc:ID>O</cbc:ID><cbc:Percent>0</cbc:Percent><cbc:TaxExemptionReasonCode>VATEX-EU-O</cbc:TaxExemptionReasonCode><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:ClassifiedTaxCategory></cac:Item>
+      <cac:Price><cbc:PriceAmount currencyID="RON">${amount(price)}</cbc:PriceAmount><cbc:BaseQuantity unitCode="C62">1</cbc:BaseQuantity></cac:Price>
+    </cac:InvoiceLine>`;
+  }).join("");
+  const address = String(invoice.client_adresa || "").trim();
+  const buyerName = String(invoice.client_denumire || "").trim();
+  if (!buyerName) throw new Error("Lipsește denumirea beneficiarului.");
+  if (!address) throw new Error("Lipsește adresa beneficiarului; completeaz-o înainte de generarea XML.");
+  const buyerEndpoint = isB2C
+    ? `<cac:PartyIdentification><cbc:ID>0000000000000</cbc:ID></cac:PartyIdentification>`
+    : `<cac:PartyIdentification><cbc:ID>RO${esc(buyerCui)}</cbc:ID></cac:PartyIdentification>`;
+  const due = invoice.data_scadenta ? `<cbc:DueDate>${dateOnly(invoice.data_scadenta)}</cbc:DueDate>` : "";
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+  <cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:efactura.mfinante.ro:CIUS-RO:1.0.1</cbc:CustomizationID>
+  <cbc:ID>${esc(invoiceId)}</cbc:ID><cbc:IssueDate>${issueDate}</cbc:IssueDate>${due}
+  <cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode><cbc:DocumentCurrencyCode>RON</cbc:DocumentCurrencyCode>
+  <cac:AccountingSupplierParty><cac:Party>
+    <cac:PartyName><cbc:Name>GĂLĂȚANU CEZAR ÎNTREPRINDERE INDIVIDUALĂ</cbc:Name></cac:PartyName>
+    <cac:PostalAddress><cbc:StreetName>Mândrești, Vlădeni</cbc:StreetName><cbc:CityName>Botoșani</cbc:CityName><cac:Country><cbc:IdentificationCode>RO</cbc:IdentificationCode></cac:Country></cac:PostalAddress>
+    <cac:PartyTaxScheme><cbc:CompanyID>43594993</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme>
+    <cac:PartyLegalEntity><cbc:RegistrationName>GĂLĂȚANU CEZAR ÎNTREPRINDERE INDIVIDUALĂ</cbc:RegistrationName><cbc:CompanyID>F2021000025079</cbc:CompanyID></cac:PartyLegalEntity>
+    <cac:Contact><cbc:Telephone>0733928730</cbc:Telephone><cbc:ElectronicMail>office@service-electric.ro</cbc:ElectronicMail></cac:Contact>
+  </cac:Party></cac:AccountingSupplierParty>
+  <cac:AccountingCustomerParty><cac:Party>${buyerEndpoint}
+    <cac:PartyName><cbc:Name>${esc(buyerName)}</cbc:Name></cac:PartyName>
+    <cac:PostalAddress><cbc:StreetName>${esc(address)}</cbc:StreetName><cbc:CityName>Botoșani</cbc:CityName><cac:Country><cbc:IdentificationCode>RO</cbc:IdentificationCode></cac:Country></cac:PostalAddress>
+    ${!isB2C ? `<cac:PartyTaxScheme><cbc:CompanyID>${esc(buyerCui)}</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme>` : ""}
+    <cac:PartyLegalEntity><cbc:RegistrationName>${esc(buyerName)}</cbc:RegistrationName>${!isB2C ? `<cbc:CompanyID>${esc(buyerCui)}</cbc:CompanyID>` : ""}</cac:PartyLegalEntity>
+    ${invoice.client_email ? `<cac:Contact><cbc:ElectronicMail>${esc(invoice.client_email)}</cbc:ElectronicMail></cac:Contact>` : ""}
+  </cac:Party></cac:AccountingCustomerParty>
+  <cac:TaxTotal><cbc:TaxAmount currencyID="RON">0.00</cbc:TaxAmount><cac:TaxSubtotal><cbc:TaxableAmount currencyID="RON">${amount(net)}</cbc:TaxableAmount><cbc:TaxAmount currencyID="RON">0.00</cbc:TaxAmount><cac:TaxCategory><cbc:ID>O</cbc:ID><cbc:Percent>0</cbc:Percent><cbc:TaxExemptionReasonCode>VATEX-EU-O</cbc:TaxExemptionReasonCode><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:TaxCategory></cac:TaxSubtotal></cac:TaxTotal>
+  <cac:LegalMonetaryTotal><cbc:LineExtensionAmount currencyID="RON">${amount(net)}</cbc:LineExtensionAmount><cbc:TaxExclusiveAmount currencyID="RON">${amount(net)}</cbc:TaxExclusiveAmount><cbc:TaxInclusiveAmount currencyID="RON">${amount(total)}</cbc:TaxInclusiveAmount><cbc:PayableAmount currencyID="RON">${amount(total)}</cbc:PayableAmount></cac:LegalMonetaryTotal>
+  ${xmlLines}
+</Invoice>`;
+  return { xml, isB2C, invoiceId, net: amount(net), total: amount(total), lineCount: lines.length };
+}
+
+export async function POST(request: NextRequest) {
+  const authorization = await authorizeOwner(request);
+  if (!authorization.ok) return NextResponse.json({ error: authorization.error }, { status: authorization.status });
+  try {
+    const body = await request.json();
+    const id = String(body?.invoiceId || "");
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: "ID factură invalid." }, { status: 400 });
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+    if (!url || !key || !token) return NextResponse.json({ error: "Sesiune invalidă." }, { status: 401 });
+    const client = createClient(url, key, { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false, autoRefreshToken: false } });
+    const { data, error } = await client.rpc("app_get_invoice", { p_id: id });
+    if (error || !data) return NextResponse.json({ error: "Factura nu a putut fi citită." }, { status: 404 });
+    if (data.xml_e_factura || data.id_descarcare_anaf || data.trimisa_anaf_la) return NextResponse.json({ error: "Factura are deja date SPV. Nu generăm o nouă versiune automat." }, { status: 409 });
+    const result = buildInvoiceXml(data);
+    return NextResponse.json({ success: true, mode: "preview_only", ...result, warnings: [result.isB2C ? "Beneficiar fără CUI: transmiterea va folosi uploadb2c." : "Beneficiar cu CUI: transmiterea va folosi upload.", "XML-ul este o previzualizare preliminară; nu a fost validat de validatorul ANAF și nu a fost transmis. Verificați localitatea beneficiarului și codificarea TVA înainte de folosire."] }, { headers: { "Cache-Control": "no-store" } });
+  } catch (error: any) {
+    return NextResponse.json({ error: error?.message || "Nu am putut genera XML-ul." }, { status: 400 });
+  }
+}
