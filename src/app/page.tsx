@@ -376,8 +376,8 @@ export default function Home(){
    setNotice("Bonul fiscal nr. "+printedResult.SlipNumber+" a fost emis pentru factura "+current.serie+" "+current.numar+" și înregistrat ca încasare "+(fiscalPaymentMethod==="card"?"card":"numerar")+".");
   }catch(e:any){
    const msg=e?.message||"Nu am putut emite bonul.";
-   if(jobId||localStorage.getItem("service-electric-fiscal-invoice-"+current.id)==="în curs · "+new Date().toLocaleString("ro-RO"))setFiscalMessage(msg+" Nu retrimite bonul până nu verifici jobul în Fisco.",true);
-   else{localStorage.removeItem("service-electric-fiscal-invoice-"+current.id);setFiscalMessage(msg,true)}
+   if(localStorage.getItem("service-electric-fiscal-invoice-"+current.id))setFiscalMessage(msg+" Există o încercare inițiată. Verifică Fisco înainte de orice repetare; nu emite din nou automat.",true);
+   else setFiscalMessage(msg,true);
   }finally{setFiscalBusy(false)}
  }
 
