@@ -253,6 +253,31 @@ export default function Home(){
   }catch(e:any){setError(e.message||"Previzualizarea XML a eșuat.");}
   finally{setAnafPreviewBusy(false)}
  }
+ async function submitInvoiceToAnaf(){
+  if(!current?.id||!anafPreview?.validation?.valid){setError("Factura nu are o validare ANAF reușită.");return}
+  if(!window.confirm("Confirmi transmiterea REALĂ a facturii "+anafPreview.invoiceId+" în SPV? După transmitere nu trebuie retrimisă automat."))return;
+  setAnafPreviewBusy(true);setError("");setNotice("");
+  try{
+   const {data:{session:activeSession}}=await supabase.auth.getSession();
+   const response=await fetch("/api/anaf/outbound/upload",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+(activeSession?.access_token||"")},body:JSON.stringify({invoiceId:current.id}),cache:"no-store"});
+   const data=await response.json();if(!response.ok&&response.status!==202)throw new Error(data.error||"Transmiterea în SPV a eșuat.");
+   setNotice(data.warning||("Factura a fost transmisă. Index ANAF: "+data.indexIncarcare));
+   const {data:updated}=await supabase.rpc("app_get_invoice",{p_id:current.id});if(updated)setCurrent(updated);
+  }catch(e:any){setError(e.message||"Transmiterea în SPV a eșuat.");}
+  finally{setAnafPreviewBusy(false)}
+ }
+ async function checkAnafOutboundStatus(){
+  if(!current?.id)return;
+  setAnafPreviewBusy(true);setError("");setNotice("");
+  try{
+   const {data:{session:activeSession}}=await supabase.auth.getSession();
+   const response=await fetch("/api/anaf/outbound/status?invoiceId="+encodeURIComponent(current.id),{headers:{"Authorization":"Bearer "+(activeSession?.access_token||"")},cache:"no-store"});
+   const data=await response.json();if(!response.ok)throw new Error(data.error||"Nu am putut verifica statusul ANAF.");
+   setNotice(data.message+(data.downloadId?" Index descărcare: "+data.downloadId:""));
+   const {data:updated}=await supabase.rpc("app_get_invoice",{p_id:current.id});if(updated)setCurrent(updated);
+  }catch(e:any){setError(e.message||"Verificarea statusului a eșuat.");}
+  finally{setAnafPreviewBusy(false)}
+ }
  async function openInvoice(id:string){const {data,error}=await supabase.rpc("app_get_invoice",{p_id:id});if(error){setError(error.message);return}setCurrent(data);setTab("preview")}
  async function startInvoiceEdit(invoice:any){const {data,error}=await supabase.rpc("app_get_invoice",{p_id:invoice.id});if(error){setError(error.message);return}if(Number(data.total_incasat||0)>0||data.status_anaf||data.xml_e_factura||data.id_descarcare_anaf||data.trimisa_anaf_la){setError("Factura cu încasări sau date SPV nu poate fi modificată.");return}setEditInvoice(data);setEditHeader({serie:data.serie,numar:String(data.numar),data_document:data.data_document,data_scadenta:data.data_scadenta||"",client_denumire:data.client_denumire,client_cui:data.client_cui||"",client_nr_reg_com:data.client_nr_reg_com||"",client_adresa:data.client_adresa||"",client_email:data.client_email||"",observatii:data.observatii||""});setEditLines((data.items||[]).map((x:any)=>({denumire:x.denumire||x.descriere,descriere:x.denumire?(x.descriere||""):"",cantitate:Number(x.cantitate),unitate:x.unitate,pret_unitar:Number(x.pret_unitar),cota_tva:Number(x.cota_tva||0)})));setTab("editInvoice");}
  async function saveInvoiceEdit(){if(!editInvoice)return;setEditSaving(true);setError("");try{const {error}=await supabase.rpc("app_update_invoice",{p_id:editInvoice.id,p_header:editHeader,p_linii:editLines});if(error)throw error;await loadData();const {data}=await supabase.rpc("app_get_invoice",{p_id:editInvoice.id});setCurrent(data);setEditInvoice(null);setTab("preview");setNotice("Factura a fost actualizată.");}catch(e:any){setError(e.message||"Factura nu a putut fi modificată.");}finally{setEditSaving(false)}}
@@ -585,7 +610,11 @@ export default function Home(){
      {anafPreview.validation?.traceId&&<div style={{marginTop:5,fontSize:12}}>Referință validare: {anafPreview.validation.traceId}</div>}
     </div>
     {(anafPreview.warnings||[]).map((w:string,i:number)=><p key={i} className="muted">{w}</p>)}
-    <button className="btn secondary" onClick={()=>{const blob=new Blob([anafPreview.xml],{type:"application/xml;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="e-Factura-"+String(anafPreview.invoiceId).replace(/[^a-zA-Z0-9_-]/g,"-")+".xml";a.click();URL.revokeObjectURL(url)}}>Descarcă XML de verificare</button>
+    <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+     <button className="btn secondary" onClick={()=>{const blob=new Blob([anafPreview.xml],{type:"application/xml;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="e-Factura-"+String(anafPreview.invoiceId).replace(/[^a-zA-Z0-9_-]/g,"-")+".xml";a.click();URL.revokeObjectURL(url)}}>Descarcă XML de verificare</button>
+     {!current.id_incarcare_anaf&&anafPreview.validation?.valid&&<button className="btn" disabled={anafPreviewBusy} onClick={submitInvoiceToAnaf}>{anafPreviewBusy?"Se transmite…":"Trimite factura în SPV"}</button>}
+     {!!current.id_incarcare_anaf&&<button className="btn" disabled={anafPreviewBusy} onClick={checkAnafOutboundStatus}>{anafPreviewBusy?"Se verifică…":"Verifică statusul în SPV"}</button>}
+    </div>
     <details style={{marginTop:12}}><summary style={{cursor:"pointer",fontWeight:700}}>Vezi conținutul XML</summary><textarea readOnly value={anafPreview.xml} rows={16} style={{width:"100%",marginTop:8,fontFamily:"monospace",fontSize:11}}/></details>
    </div>}
   </section>}
