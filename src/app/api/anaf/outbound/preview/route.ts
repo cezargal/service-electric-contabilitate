@@ -101,7 +101,38 @@ export async function POST(request: NextRequest) {
       vatLookup = { status: "verified", isVatPayer: buyerIsVatPayer, checkedAt: dateOnly(data.data_document), name: match?.date_generale?.denumire || null };
     }
     const result = buildInvoiceXml(data, buyerIsVatPayer);
-    return NextResponse.json({ success: true, mode: "preview_only", ...result, vatLookup, warnings: [result.isB2C ? "Beneficiar fără CUI: transmiterea va folosi uploadb2c." : `Statut TVA beneficiar verificat în registrul ANAF la data facturii: ${buyerIsVatPayer ? "plătitor TVA" : "neplătitor TVA"}.`, "XML-ul este o previzualizare preliminară; nu a fost validat de validatorul ANAF și nu a fost transmis."] }, { headers: { "Cache-Control": "no-store" } });
+    let validation: any = { status: "unavailable", valid: false, messages: ["Validatorul ANAF nu a putut fi contactat. Nu considera XML-ul valid și nu îl transmite."] };
+    try {
+      const validationResponse = await fetch("https://webservicesp.anaf.ro/prod/FCTEL/rest/validare/FACT1", {
+        method: "POST",
+        headers: { "Content-Type": "text/plain; charset=utf-8", "Accept": "application/json" },
+        body: result.xml,
+        cache: "no-store",
+        signal: AbortSignal.timeout(20000),
+      });
+      const validationBody = await validationResponse.json().catch(() => null);
+      if (validationResponse.ok && validationBody && typeof validationBody.stare === "string") {
+        const valid = validationBody.stare.toLowerCase() === "ok";
+        const messages = Array.isArray(validationBody.Messages)
+          ? validationBody.Messages.map((m: any) => String(m?.message || m?.Message || m)).filter(Boolean)
+          : [];
+        validation = {
+          status: valid ? "validated" : "rejected",
+          valid,
+          messages: messages.length ? messages : [valid ? "ANAF a validat XML-ul fără mesaje de eroare." : "ANAF a respins XML-ul la validare; verifică mesajele validatorului."],
+          traceId: validationBody.trace_id || null,
+        };
+      } else {
+        validation = { status: "unavailable", valid: false, messages: ["Validatorul ANAF a răspuns într-un format neașteptat (HTTP " + validationResponse.status + "). XML-ul nu este considerat valid."] };
+      }
+    } catch (validationError: any) {
+      validation = { status: "unavailable", valid: false, messages: [validationError?.name === "TimeoutError" ? "Validatorul ANAF a depășit timpul de răspuns. Încearcă din nou." : "Nu am putut contacta validatorul ANAF. Încearcă din nou."] };
+    }
+    const warnings = [
+      result.isB2C ? "Beneficiar fără CUI: pentru transmitere se va folosi ruta B2C." : `Statut TVA beneficiar verificat în registrul ANAF la data facturii: ${buyerIsVatPayer ? "plătitor TVA" : "neplătitor TVA"}.`,
+      validation.valid ? "Validarea tehnică ANAF a trecut. Aceasta nu înseamnă că factura a fost transmisă sau acceptată în SPV." : "Trimiterea trebuie blocată până când validarea ANAF este reușită.",
+    ];
+    return NextResponse.json({ success: true, mode: "preview_only", ...result, vatLookup, validation, warnings }, { headers: { "Cache-Control": "no-store" } });
   } catch (error: any) {
     return NextResponse.json({ error: error?.message || "Nu am putut genera XML-ul." }, { status: 400 });
   }
