@@ -425,7 +425,8 @@ export default function Home(){
    const method=fiscalPaymentMethod==="card"?"2":"1";
    commands.push("P^"+method+"^"+totalCents);
    const idempotencyKey="invoice-"+String(current.id).replace(/[^a-zA-Z0-9-]/g,"").slice(0,80)+"-"+method;
-   localStorage.setItem("service-electric-fiscal-invoice-"+current.id,"în curs · "+new Date().toLocaleString("ro-RO"));
+   const pendingFiscalReceipt="în curs · "+new Date().toLocaleString("ro-RO");
+   localStorage.setItem("service-electric-fiscal-invoice-"+current.id,pendingFiscalReceipt);setFiscalReceipt(pendingFiscalReceipt);
    const result=await api("/print?wait=30",{method:"POST",body:JSON.stringify({syntax:"simplu",idempotency_key:idempotencyKey,commands})});
    jobId=String(result.job_id||"");
    let status=result.status;
@@ -444,7 +445,8 @@ export default function Home(){
    else if(status==="failed"){throw new Error(result.error?.message||"Casa a refuzat tipărirea bonului.")}
    else{throw new Error("Fisco a răspuns cu starea "+(status||"necunoscută")+". Verifică jobul "+jobId+" înainte de orice repetare.")}
    if(!printedResult?.SlipNumber)throw new Error("Fisco a confirmat procesarea, dar nu a returnat numărul bonului. Verifică jurnalul casei; nu retrimite.");
-   localStorage.setItem("service-electric-fiscal-invoice-"+current.id,"bon "+printedResult.SlipNumber+" · Z "+(printedResult.nZrep||"—"));
+   const confirmedFiscalReceipt="bon "+printedResult.SlipNumber+" · Z "+(printedResult.nZrep||"—");
+   localStorage.setItem("service-electric-fiscal-invoice-"+current.id,confirmedFiscalReceipt);setFiscalReceipt(confirmedFiscalReceipt);
    setFiscalMessage("Bon tipărit nr. "+printedResult.SlipNumber+" · Z "+(printedResult.nZrep||"—")+". Se înregistrează încasarea facturii…");
    const {data:collection,error:collectionError}=await supabase.rpc("app_register_collection",{
     p_factura_id:current.id,p_data:today(),p_suma:totalCents/100,p_metoda:fiscalPaymentMethod,
