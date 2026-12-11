@@ -701,9 +701,10 @@ body *{visibility:hidden!important}
     <div className="field"><label>Modalitate de încasare pe bon</label><select value={fiscalPaymentMethod} onChange={e=>setFiscalPaymentMethod(e.target.value)}><option value="numerar">Numerar</option><option value="card">Card / POS</option></select></div>
     <div className="field"><label>Total factură</label><input value={money(Number(current.total||0))} readOnly/></div>
    </div>
-   <button className="btn" disabled={fiscalBusy||Number(current.total_incasat||0)>0||Math.abs(Number(current.rest_de_plata??current.total??0)-Number(current.total||0))>0.005} onClick={issueInvoiceFiscalReceipt}>{fiscalBusy?"Se transmite către DATECS…":"Emite bon fiscal pentru această factură"}</button>
+   {!fiscalReceipt&&Number(current.total_incasat||0)<=0&&Math.abs(Number(current.rest_de_plata??current.total??0)-Number(current.total||0))<=0.005&&<button className="btn" disabled={fiscalBusy} onClick={issueInvoiceFiscalReceipt}>{fiscalBusy?"Se transmite către DATECS…":"Emite bon fiscal pentru această factură"}</button>}
+   {fiscalReceipt&&<p className="success" role="status" style={{marginTop:10}}>{fiscalReceipt.startsWith("bon ")?"Bon fiscal emis: "+fiscalReceipt:"Există o încercare de emitere a bonului fiscal: "+fiscalReceipt+". Verifică Fisco înainte de a retrimite."}</p>}
    {fiscalMessage&&<p className={fiscalMessage.startsWith("Succes:")?"success":"muted"} role="status" style={{marginTop:10}}>{fiscalMessage}</p>}
-   {(Number(current.total_incasat||0)>0||Math.abs(Number(current.rest_de_plata??current.total??0)-Number(current.total||0))>0.005)&&<p className="muted">Bonul complet este dezactivat deoarece factura are deja încasări. Astfel evităm dublarea sumelor.</p>}
+   {!fiscalReceipt&&(Number(current.total_incasat||0)>0||Math.abs(Number(current.rest_de_plata??current.total??0)-Number(current.total||0))>0.005)&&<p className="muted">{Number(current.rest_de_plata??current.total??0)<=0.005?"Factura este achitată; nu mai poate fi emis un bon fiscal pentru ea.":"Factura are deja încasări; emiterea bonului cu totalul integral este dezactivată pentru a evita dublarea."}</p>}
    <p className="muted" style={{marginTop:8}}>Fisco trebuie să ruleze pe același calculator, cu casa conectată. La prima conectare, aprobă accesul pentru domeniul factura.service-electric.ro în fereastra Fisco. Pentru neplătitor TVA se folosește grupa 5 (scutit / neplătitor TVA), conform configurării aparatului.</p>
   </div>}
   {!current.isDraftPreview&&<div className="no-print panel" style={{marginBottom:18,border:"1px solid #cdd9e8"}}>
