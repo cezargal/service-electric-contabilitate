@@ -608,9 +608,9 @@ export default function Home(){
     </section>
    </div>
    <table className="table" style={{marginTop:8,border:"1px solid #222",tableLayout:"fixed",width:"100%"}}>
-    <colgroup><col style={{width:"6%"}}/><col style={{width:"47%"}}/><col style={{width:"7%"}}/><col style={{width:"11%"}}/><col style={{width:"14.5%"}}/><col style={{width:"14.5%"}}/></colgroup>
+    <colgroup><col style={{width:"5%"}}/><col style={{width:"43%"}}/><col style={{width:"7%"}}/><col style={{width:"12%"}}/><col style={{width:"16.5%"}}/><col style={{width:"16.5%"}}/></colgroup>
     <thead><tr>
-     <th style={{border:"1px solid #222",color:"#111",padding:"6px 3px",textAlign:"center",whiteSpace:"nowrap"}}>Nr. crt.</th>
+     <th style={{border:"1px solid #222",color:"#111",padding:"6px 3px",textAlign:"center",whiteSpace:"normal",fontSize:10,lineHeight:1.1}}><span>Nr.<br/>crt.</span></th>
      <th style={{border:"1px solid #222",color:"#111"}}>Denumirea produselor sau a serviciilor</th>
      <th style={{border:"1px solid #222",color:"#111"}}>UM</th>
      <th style={{border:"1px solid #222",color:"#111"}}>Cantitate</th>
