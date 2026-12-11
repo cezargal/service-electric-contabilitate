@@ -732,7 +732,8 @@ export default function Home(){
      </div>
     </section>
    </div>
-   <table className="table" style={{marginTop:8,border:"1px solid #222",tableLayout:"auto",width:"100%"}}>
+   <table className="table" style={{marginTop:8,border:"1px solid #222",tableLayout:"fixed",width:"100%",borderCollapse:"collapse"}}>
+    <colgroup><col style={{width:"5%"}}/><col style={{width:"45%"}}/><col style={{width:"8%"}}/><col style={{width:"10%"}}/><col style={{width:"16%"}}/><col style={{width:"16%"}}/></colgroup>
     <thead><tr>
      <th style={{border:"1px solid #222",color:"#111",padding:"6px 3px",textAlign:"left",whiteSpace:"normal",fontSize:10,lineHeight:1.1}}><span>Nr.<br/>crt.</span></th>
      <th style={{border:"1px solid #222",color:"#111"}}>Denumirea produselor sau a serviciilor</th>
