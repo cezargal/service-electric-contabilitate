@@ -91,13 +91,12 @@ export default function Home(){
    if(!ticket||!fisa)throw new Error("Fișa de intervenție nu a fost găsită.");
    if(fisa.facturat||fisa.factura_numar)throw new Error("Fișa este deja marcată ca facturată. Verifică numărul facturii în aplicația de fișe.");
    const clientCui=String(fisa.client_cif||"").trim();
-   if(!clientCui)throw new Error("Fișa nu are CUI-ul clientului. Completează-l și salvează fișa înainte de facturare.");
    const {data:bootstrap,error:bootstrapError}=await supabase.rpc("app_bootstrap");
    if(bootstrapError)throw bootstrapError;
    const normalize=(value:any)=>String(value||"").toUpperCase().replace(/^RO/,"").replace(/[^A-Z0-9]/g,"");
    const known=(bootstrap?.clients||[]).find((item:any)=>normalize(item.cui)===normalize(clientCui));
    const name=known?.denumire||fisa.client_nume||sourceClient.name||ticket.nume||"Client";
-   const billAddress=known?.adresa||"";
+   const billAddress=known?.adresa||ticket.adresa||"";
    const clientEmail=known?.email||sourceClient.email||ticket.email||"";
    const clientPhone=known?.telefon||sourceClient.phone||ticket.telefon||"";
    const parseList=(value:any)=>{
