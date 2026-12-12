@@ -31,7 +31,8 @@ function buildInvoiceXml(invoice: any, buyerIsVatPayer: boolean) {
   const issueDate = dateOnly(invoice.data_document);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(issueDate)) throw new Error("Data facturii nu este validă.");
   const deliveryDate = dateOnly(invoice.data_prestarii);
-  const delivery = deliveryDate ? `<cac:Delivery><cbc:ActualDeliveryDate>${deliveryDate}</cbc:ActualDeliveryDate></cac:Delivery>` : "";
+  const advanceTaxPoint = invoice.tip_document === "avans" && deliveryDate ? `<cbc:TaxPointDate>${deliveryDate}</cbc:TaxPointDate>` : "";
+  const delivery = invoice.tip_document !== "avans" && deliveryDate ? `<cac:Delivery><cbc:ActualDeliveryDate>${deliveryDate}</cbc:ActualDeliveryDate></cac:Delivery>` : "";
   const invoiceId = String(invoice.serie || "") + " " + String(invoice.numar || "");
   const buyerCui = String(invoice.client_cui || "").replace(/^RO/i, "").replace(/[^0-9]/g, "");
   const isB2C = !buyerCui;
@@ -72,7 +73,7 @@ function buildInvoiceXml(invoice: any, buyerIsVatPayer: boolean) {
 <Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
   <cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:efactura.mfinante.ro:CIUS-RO:1.0.1</cbc:CustomizationID>
   <cbc:ID>${esc(invoiceId)}</cbc:ID><cbc:IssueDate>${issueDate}</cbc:IssueDate>${due}
-  <cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode>${invoice.tip_document === "avans" ? "<cbc:Note>Factură de avans</cbc:Note>" : ""}<cbc:DocumentCurrencyCode>RON</cbc:DocumentCurrencyCode>${delivery}${billingReferences}
+  <cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode>${invoice.tip_document === "avans" ? "<cbc:Note>Factură de avans</cbc:Note>" : ""}${advanceTaxPoint}<cbc:DocumentCurrencyCode>RON</cbc:DocumentCurrencyCode>${delivery}${billingReferences}
   <cac:AccountingSupplierParty><cac:Party>
     <cac:PartyIdentification><cbc:ID>43594993</cbc:ID></cac:PartyIdentification>
     <cac:PostalAddress><cbc:StreetName>G MINDRESTI</cbc:StreetName><cbc:CityName>SAT MANDRESTI COM. VLADENI</cbc:CityName><cbc:CountrySubentity>RO-BT</cbc:CountrySubentity><cac:Country><cbc:IdentificationCode>RO</cbc:IdentificationCode></cac:Country></cac:PostalAddress>
