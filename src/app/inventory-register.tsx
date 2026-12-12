@@ -28,8 +28,7 @@ export default function InventoryRegister({sourceInvoice,onSourceConsumed}:Props
  const [stockProducts,setStockProducts]=useState<StockProduct[]>([]),[stockSearch,setStockSearch]=useState("");
  const [loading,setLoading]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const [year,setYear]=useState(String(new Date().getFullYear()));
- const [recordType,setRecordType]=useState<"stoc"|"obiect">("stoc"),[category,setCategory]=useState<"material"|"consumabil">("material");
- const [lineIndex,setLineIndex]=useState("0"),[quantity,setQuantity]=useState("1"),[unitCost,setUnitCost]=useState("0"),[purchaseDate,setPurchaseDate]=useState("");
+ const [receiptLines,setReceiptLines]=useState<any[]>([]),[purchaseDate,setPurchaseDate]=useState("");
  const [inventoryNumber,setInventoryNumber]=useState(""),[serialNumber,setSerialNumber]=useState(""),[status,setStatus]=useState<ObjectItem["status"]>("in_stoc");
  const [useDate,setUseDate]=useState(""),[assignedTo,setAssignedTo]=useState(""),[location,setLocation]=useState(""),[notes,setNotes]=useState("");
  const [editingId,setEditingId]=useState<number|null>(null),[editStatus,setEditStatus]=useState<ObjectItem["status"]>("in_stoc"),[editUseDate,setEditUseDate]=useState(""),[editAssignedTo,setEditAssignedTo]=useState(""),[editLocation,setEditLocation]=useState(""),[editRetiredDate,setEditRetiredDate]=useState("");
@@ -38,9 +37,8 @@ export default function InventoryRegister({sourceInvoice,onSourceConsumed}:Props
  useEffect(()=>{load();},[]);
  useEffect(()=>{
   if(!sourceKey)return;
-  const line=lines[0]||{};
-  setLineIndex("0");setRecordType("stoc");setCategory("material");setQuantity(String(line.quantity||1));
-  setUnitCost(String(grossUnitCost(line,invoice)));setPurchaseDate(String(invoice.invoice_date||today()).slice(0,10));
+  setReceiptLines(lines.map((line:any,index:number)=>({index,selected:true,recordType:"stoc",category:"material",quantity:String(line.quantity||1),unitCost:String(grossUnitCost(line,invoice)),productName:String(line.description||"Produs fără denumire"),productCode:line.product_code||line.itemCode||line.item_code||line.code||"",unit:line.unit||"—"})));
+  setPurchaseDate(String(invoice.invoice_date||today()).slice(0,10));
   setInventoryNumber("");setSerialNumber("");setStatus("in_stoc");setUseDate("");setAssignedTo("");setLocation("");setNotes("");
  },[sourceKey]);
  async function load(){
@@ -61,26 +59,33 @@ export default function InventoryRegister({sourceInvoice,onSourceConsumed}:Props
  const filteredStockProducts=useMemo<StockProduct[]>(()=>{const query=stockSearch.trim().toLocaleLowerCase("ro");if(!query)return stockTotals;return stockTotals.filter((x:StockProduct)=>`${x.denumire} ${x.cod||""}`.toLocaleLowerCase("ro").includes(query))},[stockTotals,stockSearch]);
  async function addFromInvoice(event:any){
   event.preventDefault();setError("");setNotice("");
-  if(!sourceInvoice||!chosenLine){setError("Alege o poziție de pe factura SPV.");return}
-  const qty=Number(quantity),cost=Number(unitCost);
-  if(!Number.isFinite(qty)||qty<=0||!Number.isFinite(cost)||cost<0){setError("Cantitatea sau costul unitar nu este valid.");return}
-  if(recordType==="obiect"&&status==="in_folosinta"&&!useDate){setError("Completează data dării în folosință.");return}
+  const selected=receiptLines.filter((line:any)=>line.selected);
+  if(!sourceInvoice||!selected.length){setError("Selectează cel puțin un produs de recepționat.");return}
+  for(const line of selected){
+   const qty=Number(line.quantity),cost=Number(line.unitCost);
+   if(!Number.isFinite(qty)||qty<=0||!Number.isFinite(cost)||cost<0){setError("Verifică toate cantitățile și costurile. Valorile trebuie să fie pozitive.");return}
+  }
   setSaving(true);
+  let success=0;const failures:string[]=[];
   try{
-   const {data:{user}}=await supabase.auth.getUser();
-   const common={cui_entitate:"43594993",anaf_message_id:sourceKey,anaf_cif:String(doc.cif||"43594993"),invoice_series:invoice.invoice_series||null,invoice_number:invoice.invoice_number||null,invoice_date:invoice.invoice_date||null,supplier_name:invoice.supplier_name||doc.supplier_name||"Furnizor SPV",supplier_cif:invoice.supplier_cif||doc.sender_cif||null,line_index:Number(lineIndex),product_name:String(chosenLine.description||"Produs fără denumire"),product_code:chosenLine.product_code||chosenLine.itemCode||chosenLine.item_code||chosenLine.code||null,measuring_unit:chosenLine.unit||null,quantity:qty,unit_cost:cost,purchase_date:purchaseDate||invoice.invoice_date||today(),created_by:user?.id||null};
-   if(recordType==="obiect"){
-    const {error}=await supabase.from("obiecte_inventar").insert({...common,inventory_number:inventoryNumber.trim()||null,serial_number:serialNumber.trim()||null,status,date_put_into_use:status==="in_folosinta"?(useDate||null):null,assigned_to:assignedTo.trim()||null,location:location.trim()||null,notes:notes.trim()||null});
-    if(error)throw error;
-    setNotice("Obiectul a fost adăugat în evidența obiectelor de inventar.");
-   }else{
-    const {error}=await supabase.rpc("app_register_supplier_stock_receipt",{p_anaf_cif:String(doc.cif||"43594993"),p_anaf_message_id:sourceKey,p_line_index:Number(lineIndex),p_invoice_series:common.invoice_series,p_invoice_number:common.invoice_number,p_invoice_date:common.invoice_date,p_supplier_name:common.supplier_name,p_supplier_cif:common.supplier_cif,p_product_name:common.product_name,p_product_code:common.product_code,p_measuring_unit:common.measuring_unit,p_category:category,p_quantity:qty,p_unit_cost:cost,p_purchase_date:common.purchase_date,p_location:location.trim()||null,p_notes:notes.trim()||null});
-    if(error?.message?.includes("recepționată"))throw new Error("Această poziție din factura SPV a fost deja recepționată în aplicație.");
-    if(error)throw error;
-    setNotice("Poziția a fost recepționată în catalogul și stocul aplicației de deranjamente.");
+   for(const line of selected){
+    const common={invoice_series:invoice.invoice_series||null,invoice_number:invoice.invoice_number||null,invoice_date:invoice.invoice_date||null,supplier_name:invoice.supplier_name||doc.supplier_name||"Furnizor SPV",supplier_cif:invoice.supplier_cif||doc.sender_cif||null,product_name:line.productName,product_code:line.productCode||null,measuring_unit:line.unit||null,quantity:Number(line.quantity),unit_cost:Number(line.unitCost),purchase_date:purchaseDate||invoice.invoice_date||today()};
+    try{
+     if(line.recordType==="obiect"){
+      const {data:{user}}=await supabase.auth.getUser();
+      const {error}=await supabase.from("obiecte_inventar").insert({cui_entitate:"43594993",anaf_message_id:sourceKey,anaf_cif:String(doc.cif||"43594993"),...common,created_by:user?.id||null,inventory_number:null,serial_number:null,status:"in_stoc",date_put_into_use:null,assigned_to:null,location:location.trim()||null,notes:notes.trim()||null});
+      if(error)throw error;
+     }else{
+      const {error}=await supabase.rpc("app_register_supplier_stock_receipt",{p_anaf_cif:String(doc.cif||"43594993"),p_anaf_message_id:sourceKey,p_line_index:line.index,p_invoice_series:common.invoice_series,p_invoice_number:common.invoice_number,p_invoice_date:common.invoice_date,p_supplier_name:common.supplier_name,p_supplier_cif:common.supplier_cif,p_product_name:common.product_name,p_product_code:common.product_code,p_measuring_unit:common.measuring_unit,p_category:line.category,p_quantity:common.quantity,p_unit_cost:common.unit_cost,p_purchase_date:common.purchase_date,p_location:location.trim()||null,p_notes:notes.trim()||null});
+      if(error)throw error;
+     }
+     success++;
+    }catch(e:any){failures.push(line.productName+": "+(e.message||"eroare la salvare"));}
    }
-   await load();onSourceConsumed();
-  }catch(e:any){setError(e.message||"Recepția nu a putut fi salvată.");}
+   await load();
+   if(failures.length){setNotice("Recepționate: "+success+" din "+selected.length+".");setError("Poziții care nu au fost recepționate: "+failures.join(" | "));}
+   else{setNotice("Recepție finalizată: "+success+" poziții din factura "+(invoice.invoice_number||"SPV")+".");onSourceConsumed();}
+  }catch(e:any){setError(e.message||"Recepția nu a putut fi finalizată.");}
   finally{setSaving(false)}
  }
  function downloadCsv(name:string,header:string[],rows:any[][]){
@@ -100,15 +105,22 @@ export default function InventoryRegister({sourceInvoice,onSourceConsumed}:Props
  return <section className="panel">
   <div className="no-print" style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}><div><h1>Stocuri și obiecte de inventar</h1><p className="muted">Recepționează produsele facturate direct în aplicație, fără un program extern.</p></div><div style={{display:"flex",gap:8}}><label className="field" style={{margin:0}}>Anul evidenței<input type="number" min="2000" max="2100" value={year} onChange={e=>setYear(e.target.value)}/></label><button className="btn secondary" onClick={()=>window.print()}>Tipărește registrul</button><button className="btn secondary" onClick={exportStock} disabled={!stockReceipts.length}>Export stoc CSV</button><button className="btn secondary" onClick={exportObjects} disabled={!yearObjects.length}>Export obiecte CSV</button><button className="btn secondary" onClick={load} disabled={loading}>{loading?"Se încarcă…":"Reîncarcă"}</button></div></div>
   {sourceInvoice&&<div className="panel no-print" style={{marginTop:16,background:"#f4f8ff",border:"1px solid #cbdaf0"}}>
-   <h2>Recepție din factura SPV</h2><p className="muted">Factura: {invoice.invoice_number||"—"} · {invoice.supplier_name||doc.supplier_name||"Furnizor SPV"} · {invoice.invoice_date||"—"}</p>
+   <h2>Recepție integrală din factura SPV</h2><p className="muted">Factura: {invoice.invoice_number||"—"} · {invoice.supplier_name||doc.supplier_name||"Furnizor SPV"} · {invoice.invoice_date||"—"}</p>
+   <p className="muted">Toate pozițiile sunt selectate inițial. Debifează ce nu intră în stoc sau schimbă categoria și cantitatea înainte de confirmare.</p>
    <form onSubmit={addFromInvoice}>
-    <div className="grid"><div className="field"><label>Tip evidență</label><select value={recordType} onChange={e=>setRecordType(e.target.value as "stoc"|"obiect")}><option value="stoc">Material / consumabil în stoc</option><option value="obiect">Obiect de inventar</option></select></div>{recordType==="stoc"&&<div className="field"><label>Categorie</label><select value={category} onChange={e=>setCategory(e.target.value as "material"|"consumabil")}><option value="material">Material / piesă</option><option value="consumabil">Consumabil</option></select></div>}
-     <div className="field"><label>Poziția de pe factură</label><select value={lineIndex} onChange={e=>{setLineIndex(e.target.value);const l=lines[Number(e.target.value)];setQuantity(String(l?.quantity||1));setUnitCost(String(grossUnitCost(l,invoice)))}}>{lines.map((line:any,index:number)=><option key={index} value={index}>{line.description||"Produs"} · {line.quantity||1} {line.unit||"buc"}</option>)}</select></div>
-     <div className="field"><label>Cantitate recepționată</label><input type="number" min="0.001" step="0.001" value={quantity} onChange={e=>setQuantity(e.target.value)}/></div><div className="field"><label>Cost unitar cu TVA inclus (RON)</label><input type="number" min="0" step="0.01" value={unitCost} onChange={e=>setUnitCost(e.target.value)}/></div><div className="field"><label>Data recepției</label><input type="date" value={purchaseDate} onChange={e=>setPurchaseDate(e.target.value)}/></div>
-    </div>
-    {recordType==="obiect"?<div className="grid"><div className="field"><label>Număr de inventar</label><input value={inventoryNumber} onChange={e=>setInventoryNumber(e.target.value)} placeholder="Opțional"/></div><div className="field"><label>Serie produs</label><input value={serialNumber} onChange={e=>setSerialNumber(e.target.value)} placeholder="Opțional"/></div><div className="field"><label>Stare</label><select value={status} onChange={e=>setStatus(e.target.value as ObjectItem["status"])}><option value="in_stoc">În stoc</option><option value="in_folosinta">În folosință</option><option value="scos_din_uz">Scos din uz</option><option value="casat">Casat</option></select></div>{status==="in_folosinta"&&<><div className="field"><label>Data dării în folosință</label><input type="date" value={useDate} onChange={e=>setUseDate(e.target.value)}/></div><div className="field"><label>Responsabil / persoană</label><input value={assignedTo} onChange={e=>setAssignedTo(e.target.value)}/></div><div className="field"><label>Locație</label><input value={location} onChange={e=>setLocation(e.target.value)}/></div></>}</div>:<div className="grid"><div className="field"><label>Gestiune / locație</label><input value={location} onChange={e=>setLocation(e.target.value)} placeholder="Ex. Magazie"/></div><div className="field"><label>Observații</label><input value={notes} onChange={e=>setNotes(e.target.value)}/></div></div>}
-    {recordType==="obiect"&&<div className="field"><label>Observații</label><input value={notes} onChange={e=>setNotes(e.target.value)}/></div>}
-    <button className="btn" disabled={saving||!lines.length}>{saving?"Se salvează…":recordType==="stoc"?"Recepționează în stoc":"Adaugă în evidența obiectelor"}</button><button type="button" className="btn secondary" style={{marginLeft:8}} onClick={onSourceConsumed}>Închide</button>
+    <div className="scroll"><table className="table"><thead><tr><th>Recepție</th><th>Produs / cod</th><th>Cantitate</th><th>UM</th><th>Cost unitar cu TVA (lei)</th><th>Tip</th></tr></thead><tbody>
+     {receiptLines.map((line:any,index:number)=><tr key={line.index}>
+      <td><input type="checkbox" checked={line.selected} onChange={e=>setReceiptLines((rows:any[])=>rows.map((x:any)=>x.index===line.index?{...x,selected:e.target.checked}:x))}/></td>
+      <td><b>{line.productName}</b>{line.productCode&&<div className="muted">{line.productCode}</div>}</td>
+      <td><input aria-label={"Cantitate "+line.productName} type="number" min="0.001" step="0.001" value={line.quantity} onChange={e=>setReceiptLines((rows:any[])=>rows.map((x:any)=>x.index===line.index?{...x,quantity:e.target.value}:x))} style={{width:95}}/></td>
+      <td>{line.unit}</td>
+      <td><input aria-label={"Cost unitar "+line.productName} type="number" min="0" step="0.01" value={line.unitCost} onChange={e=>setReceiptLines((rows:any[])=>rows.map((x:any)=>x.index===line.index?{...x,unitCost:e.target.value}:x))} style={{width:120}}/></td>
+      <td><select value={line.recordType==="obiect"?"obiect":line.category} onChange={e=>setReceiptLines((rows:any[])=>rows.map((x:any)=>x.index===line.index?{...x,recordType:e.target.value==="obiect"?"obiect":"stoc",category:e.target.value==="obiect"?"material":e.target.value}:x))}><option value="material">Material / piesă</option><option value="consumabil">Consumabil</option><option value="obiect">Obiect inventar</option></select></td>
+     </tr>)}
+     {!receiptLines.length&&<tr><td colSpan={6}>Factura nu conține poziții lizibile.</td></tr>}
+    </tbody></table></div>
+    <div className="grid" style={{marginTop:12}}><div className="field"><label>Data recepției</label><input type="date" value={purchaseDate} onChange={e=>setPurchaseDate(e.target.value)}/></div><div className="field"><label>Gestiune / locație</label><input value={location} onChange={e=>setLocation(e.target.value)} placeholder="Magazia SERVICE ELECTRIC"/></div><div className="field"><label>Observații</label><input value={notes} onChange={e=>setNotes(e.target.value)}/></div></div>
+    <div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center",marginTop:12}}><b>{receiptLines.filter((x:any)=>x.selected).length} poziții selectate</b><button className="btn" disabled={saving||!receiptLines.some((x:any)=>x.selected)}>{saving?"Se înregistrează recepția…":"Confirmă recepția tuturor produselor"}</button><button type="button" className="btn secondary" onClick={onSourceConsumed}>Închide</button></div>
    </form>
   </div>}
   {error&&<p className="error no-print">{error}</p>}{notice&&<p className="muted">{notice}</p>}
