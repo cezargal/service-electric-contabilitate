@@ -52,7 +52,6 @@ export default function InventoryRegister({sourceInvoice,onSourceConsumed}:Props
   else{setObjects(objectRows||[]);setStockReceipts(stockRows||[]);setStockProducts(productRows||[])}
   setLoading(false);
  }
- const chosenLine=lines[Number(lineIndex)]||null;
  const yearObjects=useMemo(()=>{const end=String(year)+"-12-31";return objects.filter(x=>x.purchase_date<=end&&(!x.date_retired||x.date_retired>end));},[objects,year]);
  const yearStockReceipts=useMemo(()=>stockReceipts.filter(x=>x.purchase_date<=String(year)+"-12-31"),[stockReceipts,year]);
  const stockTotals=stockProducts;
@@ -66,7 +65,7 @@ export default function InventoryRegister({sourceInvoice,onSourceConsumed}:Props
    if(!Number.isFinite(qty)||qty<=0||!Number.isFinite(cost)||cost<0){setError("Verifică toate cantitățile și costurile. Valorile trebuie să fie pozitive.");return}
   }
   setSaving(true);
-  let success=0;const failures:string[]=[];
+  let success=0;const successIndices:number[]=[];const failures:string[]=[];
   try{
    for(const line of selected){
     const common={invoice_series:invoice.invoice_series||null,invoice_number:invoice.invoice_number||null,invoice_date:invoice.invoice_date||null,supplier_name:invoice.supplier_name||doc.supplier_name||"Furnizor SPV",supplier_cif:invoice.supplier_cif||doc.sender_cif||null,product_name:line.productName,product_code:line.productCode||null,measuring_unit:line.unit||null,quantity:Number(line.quantity),unit_cost:Number(line.unitCost),purchase_date:purchaseDate||invoice.invoice_date||today()};
@@ -79,9 +78,10 @@ export default function InventoryRegister({sourceInvoice,onSourceConsumed}:Props
       const {error}=await supabase.rpc("app_register_supplier_stock_receipt",{p_anaf_cif:String(doc.cif||"43594993"),p_anaf_message_id:sourceKey,p_line_index:line.index,p_invoice_series:common.invoice_series,p_invoice_number:common.invoice_number,p_invoice_date:common.invoice_date,p_supplier_name:common.supplier_name,p_supplier_cif:common.supplier_cif,p_product_name:common.product_name,p_product_code:common.product_code,p_measuring_unit:common.measuring_unit,p_category:line.category,p_quantity:common.quantity,p_unit_cost:common.unit_cost,p_purchase_date:common.purchase_date,p_location:location.trim()||null,p_notes:notes.trim()||null});
       if(error)throw error;
      }
-     success++;
+     success++;successIndices.push(line.index);
     }catch(e:any){failures.push(line.productName+": "+(e.message||"eroare la salvare"));}
    }
+   if(successIndices.length)setReceiptLines((rows:any[])=>rows.map((x:any)=>successIndices.includes(x.index)?{...x,selected:false}:x));
    await load();
    if(failures.length){setNotice("Recepționate: "+success+" din "+selected.length+".");setError("Poziții care nu au fost recepționate: "+failures.join(" | "));}
    else{setNotice("Recepție finalizată: "+success+" poziții din factura "+(invoice.invoice_number||"SPV")+".");onSourceConsumed();}
