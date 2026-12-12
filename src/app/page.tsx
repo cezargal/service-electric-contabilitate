@@ -423,22 +423,28 @@ export default function Home(){
    const cuiValue=String(current.client_cui||"").trim();
    if(cuiValue)commands.push("CF^"+cuiValue.replace(/\^/g,"").slice(0,20));
    let calculatedCents=0;
-   for(let index=0;index<current.items.length;index++){
-    const line=current.items[index];
-    const name=String([line.denumire,line.descriere].filter(Boolean).join(" – ")||"").replace(/[\r\n]+/g," ").replace(/\^/g," ").trim().slice(0,72);
-    const qtyMilli=Math.round(Number(line.cantitate||0)*1000);
-    const priceCents=Math.round(Number(line.pret_unitar||0)*100);
-    const unit=String(line.unitate||"buc").replace(/\^/g,"").trim().slice(0,6)||"buc";
-    if(!name||qtyMilli<=0||priceCents<0)throw new Error("Poziția "+(index+1)+" are denumire, cantitate sau preț invalid.");
-    const rate=Number(line.cota_tva||0);
-    let vatIndex=5;
-    if(rate>0){
-     const key=Object.keys(vatRates).find(k=>Math.abs(Number(vatRates[k])-rate)<0.001);
-     if(!key||!["A","B","C","D"].includes(key))throw new Error("Cota TVA "+rate+"% de pe poziția "+(index+1)+" nu corespunde unei grupe A–D configurate în casă. Nu emit bonul.");
-     vatIndex=["A","B","C","D"].indexOf(key)+1;
+   if(Array.isArray(current.regularizari_avans)&&current.regularizari_avans.length){
+    const name=("Diferenta de plata factura "+current.serie+" "+current.numar+" dupa regularizare avans").replace(/\^/g," ").slice(0,72);
+    commands.push("S^"+name+"^"+totalCents+"^1000^serv^5^1");
+    calculatedCents=totalCents;
+   }else{
+    for(let index=0;index<current.items.length;index++){
+     const line=current.items[index];
+     const name=String([line.denumire,line.descriere].filter(Boolean).join(" – ")||"").replace(/[\r\n]+/g," ").replace(/\^/g," ").trim().slice(0,72);
+     const qtyMilli=Math.round(Number(line.cantitate||0)*1000);
+     const priceCents=Math.round(Number(line.pret_unitar||0)*100);
+     const unit=String(line.unitate||"buc").replace(/\^/g,"").trim().slice(0,6)||"buc";
+     if(!name||qtyMilli<=0||priceCents<0)throw new Error("Poziția "+(index+1)+" are denumire, cantitate sau preț invalid.");
+     const rate=Number(line.cota_tva||0);
+     let vatIndex=5;
+     if(rate>0){
+      const key=Object.keys(vatRates).find(k=>Math.abs(Number(vatRates[k])-rate)<0.001);
+      if(!key||!["A","B","C","D"].includes(key))throw new Error("Cota TVA "+rate+"% de pe poziția "+(index+1)+" nu corespunde unei grupe A–D configurate în casă. Nu emit bonul.");
+      vatIndex=["A","B","C","D"].indexOf(key)+1;
+     }
+     calculatedCents+=Math.round(qtyMilli*priceCents/1000);
+     commands.push("S^"+name+"^"+priceCents+"^"+qtyMilli+"^"+unit+"^"+vatIndex+"^1");
     }
-    calculatedCents+=Math.round(qtyMilli*priceCents/1000);
-    commands.push("S^"+name+"^"+priceCents+"^"+qtyMilli+"^"+unit+"^"+vatIndex+"^1");
    }
    if(calculatedCents!==totalCents)throw new Error("Totalul pozițiilor ("+(calculatedCents/100).toFixed(2)+" lei) nu coincide cu totalul facturii ("+(totalCents/100).toFixed(2)+" lei). Corectează factura înainte de emitere.");
    const method=fiscalPaymentMethod==="card"?"2":"1";
