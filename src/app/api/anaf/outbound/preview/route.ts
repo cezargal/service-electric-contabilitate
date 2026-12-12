@@ -41,7 +41,7 @@ function buildInvoiceXml(invoice: any, buyerIsVatPayer: boolean) {
   const advances = Array.isArray(invoice.regularizari_avans) ? invoice.regularizari_avans : [];
   const prepaidAmount = advances.reduce((sum: number, a: any) => sum + Number(a.suma || 0), 0);
   const total = Number(invoice.total ?? net + vat - prepaidAmount);
-  if (!(total > 0) || Math.abs(total - (net + vat - prepaidAmount)) > 0.02) throw new Error("Totalurile facturii nu se reconciliază cu avansurile regularizate.");
+  if (total < 0 || Math.abs(total - (net + vat - prepaidAmount)) > 0.02) throw new Error("Totalurile facturii nu se reconciliază cu avansurile regularizate.");
   const xmlLines = lines.map((l: any, i: number) => {
     const qty = Number(l.cantitate || 0), price = Number(l.pret_unitar || 0);
     const lineNet = Number(l.valoare_fara_tva ?? qty * price);
