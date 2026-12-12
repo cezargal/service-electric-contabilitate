@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabase";
 
 type Product = { id: number; denumire: string; cod: string | null; pret_unitar: number | null; stoc: number; activ: boolean };
 type Line = { produs_id: string; cantitate: string };
-type Voucher = { id: number; numar: string; data_bon: string; destinatie: string; primit_de: string | null; total: number };
+type Voucher = { id: number; numar: string; data_bon: string; destinatie: string; primit_de: string | null; total: number; status: "emis" | "anulat"; source_anaf_message_id: string | null; source_anaf_cif: string | null; };
 type Receipt = { anaf_message_id:string; anaf_cif:string; invoice_number:string|null; invoice_series:string|null; invoice_date:string|null; supplier_name:string|null; product_id:number; product_name:string; product_code:string|null; measuring_unit:string|null; quantity:number; unit_cost:number };
 
 const today = () => new Date().toLocaleDateString("en-CA");
@@ -27,12 +27,14 @@ export default function ConsumptionVoucher() {
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
+  const [editingVoucherId, setEditingVoucherId] = useState<number | null>(null);
+  const [editingVoucherNumber, setEditingVoucherNumber] = useState("");
 
   const loadData = useCallback(async () => {
     setLoading(true);
     const [p, v, r] = await Promise.all([
       supabase.from("produse_catalog").select("id,denumire,cod,pret_unitar,stoc,activ").eq("activ", true).order("denumire"),
-      supabase.from("bonuri_consum").select("id,numar,data_bon,destinatie,primit_de,total").order("created_at", { ascending: false }).limit(50),
+      supabase.from("bonuri_consum").select("id,numar,data_bon,destinatie,primit_de,total,status,source_anaf_message_id,source_anaf_cif").order("created_at", { ascending: false }).limit(50),
       supabase.from("receptii_stoc").select("anaf_message_id,anaf_cif,invoice_number,invoice_series,invoice_date,supplier_name,product_id,product_name,product_code,measuring_unit,quantity,unit_cost").order("purchase_date",{ascending:false}),
     ]);
     if (p.error) setMessage("Nu am putut încărca produsele și stocurile: " + p.error.message);
@@ -111,22 +113,55 @@ export default function ConsumptionVoucher() {
     win.document.close();
   };
 
+  const editVoucher = async (voucher: Voucher) => {
+    setMessage("");
+    const [header, positions] = await Promise.all([
+      supabase.from("bonuri_consum").select("*").eq("id", voucher.id).single(),
+      supabase.from("bonuri_consum_pozitii").select("produs_id,cantitate").eq("bon_consum_id", voucher.id).order("id"),
+    ]);
+    if (header.error || positions.error) { setMessage("Nu am putut deschide bonul pentru editare: " + (header.error?.message || positions.error?.message)); return; }
+    if (header.data.status === "anulat") { setMessage("Un bon anulat nu mai poate fi modificat."); return; }
+    const h = header.data as Record<string, any>;
+    setEditingVoucherId(voucher.id); setEditingVoucherNumber(voucher.numar);
+    setDataBon(String(h.data_bon || today()).slice(0,10)); setDestinatie(String(h.destinatie || ""));
+    setResponsabil(String(h.primit_de || h.predat_de || responsabilImplicit)); setObservatii(String(h.observatii || ""));
+    setSourceKey(h.source_anaf_message_id && h.source_anaf_cif ? `${h.source_anaf_cif}|${h.source_anaf_message_id}` : "");
+    setLines((positions.data || []).map((p: any) => ({ produs_id: String(p.produs_id), cantitate: String(p.cantitate) })));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    setMessage(`Editezi bonul ${voucher.numar}. Stocul se va recalcula la salvare.`);
+  };
+
+  const cancelVoucher = async (voucher: Voucher) => {
+    if (voucher.status === "anulat") return;
+    if (!window.confirm(`Anulezi bonul ${voucher.numar}? Produsele vor fi reintroduse automat în stoc.`)) return;
+    setBusy(true); setMessage("");
+    const { error } = await supabase.rpc("anuleaza_bon_consum", { p_bon_id: voucher.id });
+    if (error) setMessage("Bonul nu a putut fi anulat: " + error.message);
+    else { setMessage(`Bonul ${voucher.numar} a fost anulat, iar produsele au fost reintroduse în stoc.`); if (editingVoucherId === voucher.id) { setEditingVoucherId(null); setEditingVoucherNumber(""); } await loadData(); }
+    setBusy(false);
+  };
+
+  const stopEditing = () => { setEditingVoucherId(null); setEditingVoucherNumber(""); setLines([{ produs_id: "", cantitate: "1" }]); setDataBon(today()); setDestinatie(""); setResponsabil(responsabilImplicit); setObservatii(""); setSourceKey(""); setMessage("Editarea a fost închisă."); };
+
   const issue = async () => {
     setMessage("");
     if (!destinatie.trim()) { setMessage("Completează destinația / locul de consum."); return; }
     if (!lines.length || lines.some(line => !line.produs_id || !Number.isFinite(Number(line.cantitate)) || Number(line.cantitate) <= 0)) { setMessage("Alege produsele și cantități mai mari decât zero."); return; }
     const payload = lines.map(line => ({ produs_id: Number(line.produs_id), cantitate: Number(line.cantitate) })).sort((a, b) => a.produs_id - b.produs_id);
     setBusy(true);
-    const { data, error } = await supabase.rpc("emitere_bon_consum", {
-      p_data: dataBon || today(), p_destinatie: destinatie.trim(), p_predat_de: responsabil.trim(),
-      p_primit_de: responsabil.trim(), p_observatii: observatii.trim(), p_pozitii: payload,
-      p_source_anaf_message_id: sourceKey?sourceKey.split("|")[1]:null, p_source_anaf_cif:sourceKey?sourceKey.split("|")[0]:null, p_source_invoice_number:sourceKey?(sourceInvoices.find(x=>x.key===sourceKey)?.label||null):null,
-    });
+    const { data, error } = editingVoucherId
+      ? await supabase.rpc("modifica_bon_consum", { p_bon_id: editingVoucherId, p_data: dataBon || today(), p_destinatie: destinatie.trim(), p_predat_de: responsabil.trim(), p_primit_de: responsabil.trim(), p_observatii: observatii.trim(), p_pozitii: payload })
+      : await supabase.rpc("emitere_bon_consum", {
+          p_data: dataBon || today(), p_destinatie: destinatie.trim(), p_predat_de: responsabil.trim(),
+          p_primit_de: responsabil.trim(), p_observatii: observatii.trim(), p_pozitii: payload,
+          p_source_anaf_message_id: sourceKey?sourceKey.split("|")[1]:null, p_source_anaf_cif:sourceKey?sourceKey.split("|")[0]:null, p_source_invoice_number:sourceKey?(sourceInvoices.find(x=>x.key===sourceKey)?.label||null):null,
+        });
     if (error) {
       setMessage("Bonul nu a fost emis: " + error.message);
     } else {
       const result = Array.isArray(data) ? data[0] : data;
-      setMessage(`Bonul ${result?.bon_numar || ""} a fost emis, iar stocul a fost actualizat.`);
+      setMessage(editingVoucherId ? `Bonul ${editingVoucherNumber} a fost modificat, iar stocul a fost recalculat.` : `Bonul ${result?.bon_numar || ""} a fost emis, iar stocul a fost actualizat.`);
+      setEditingVoucherId(null); setEditingVoucherNumber("");
       setLines([{ produs_id: "", cantitate: "1" }]); setSourceKey(""); setDestinatie(""); setResponsabil(responsabilImplicit); setObservatii("");
       await loadData();
     }
@@ -134,6 +169,7 @@ export default function ConsumptionVoucher() {
   };
 
   return <section className="panel no-print">
+    {editingVoucherId && <div className="success" style={{margin:"12px 0"}}>Modifici bonul {editingVoucherNumber}. La salvare, diferențele se aplică automat în stoc.</div>}
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
       <div><h1>Bon de consum</h1><p className="muted">Document intern de gestiune. La emitere, produsele se scad din stocul aplicației și mișcarea se înregistrează în istoric.</p></div>
       <button className="btn secondary" onClick={() => void loadData()} disabled={loading}>Reîncarcă stocul</button>
@@ -152,8 +188,8 @@ export default function ConsumptionVoucher() {
       {!products.length && !loading && <tr><td colSpan={5}>Nu există produse active în catalog.</td></tr>}
     </tbody><tfoot><tr><th colSpan={3} className="num">Total estimat</th><th>{money(total)}</th><th></th></tr></tfoot></table></div>
     <p className="muted">Stocul se validează și se actualizează atomic la emitere. Verifică atent cantitățile; emiterea înregistrează mișcarea reală de stoc.</p>
-    <button className="btn" onClick={() => void issue()} disabled={busy || loading || sourceLoading || !lines.length}>{busy ? "Se emite…" : "Emite bonul de consum"}</button>
+    <div style={{display:"flex",gap:10,flexWrap:"wrap"}}><button className="btn" onClick={() => void issue()} disabled={busy || loading || sourceLoading || !lines.length}>{busy ? "Se salvează…" : editingVoucherId ? "Salvează modificările" : "Emite bonul de consum"}</button>{editingVoucherId && <button className="btn secondary" onClick={stopEditing} disabled={busy}>Renunță la editare</button>}</div>
     <div style={{ marginTop: 32, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}><div><h2 style={{ margin: 0 }}>Bonuri emise recent</h2><p className="muted">Ultimele 50 de bonuri salvate în aplicație.</p></div></div>
-    <div className="scroll"><table className="table"><thead><tr><th>Număr</th><th>Data</th><th>Destinație</th><th>Primit de</th><th>Total</th><th></th></tr></thead><tbody>{vouchers.map(v => <tr key={v.id}><td>{v.numar}</td><td>{v.data_bon}</td><td>{v.destinatie}</td><td>{v.primit_de || "—"}</td><td>{money(Number(v.total || 0))}</td><td><button className="btn secondary" onClick={() => void printVoucher(v)}>Imprimă</button></td></tr>)}{!vouchers.length && !loading && <tr><td colSpan={6}>Nu există bonuri emise încă.</td></tr>}</tbody></table></div>
+    <div className="scroll"><table className="table"><thead><tr><th>Număr</th><th>Data</th><th>Destinație</th><th>Primit de</th><th>Total</th><th>Status</th><th>Acțiuni</th></tr></thead><tbody>{vouchers.map(v => <tr key={v.id}><td>{v.numar}</td><td>{v.data_bon}</td><td>{v.destinatie}</td><td>{v.primit_de || "—"}</td><td>{money(Number(v.total || 0))}</td><td><span className={v.status === "anulat" ? "muted" : "success"}>{v.status === "anulat" ? "Anulat" : "Emis"}</span></td><td><div style={{display:"flex",gap:6,flexWrap:"wrap"}}><button className="btn secondary" onClick={() => void printVoucher(v)}>Imprimă</button>{v.status !== "anulat" && <><button className="btn secondary" onClick={() => void editVoucher(v)} disabled={busy}>Editează</button><button className="btn danger" onClick={() => void cancelVoucher(v)} disabled={busy}>Anulează</button></>}</div></td></tr>)}{!vouchers.length && !loading && <tr><td colSpan={7}>Nu există bonuri emise încă.</td></tr>}</tbody></table></div>
   </section>;
 }
