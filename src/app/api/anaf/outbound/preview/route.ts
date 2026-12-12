@@ -8,6 +8,22 @@ const esc = (value: unknown) => String(value ?? "").normalize("NFC").replace(/&/
 const legacyRo = (value: unknown) => String(value ?? "").normalize("NFC").replace(/Ș/g, "Ş").replace(/ș/g, "ş").replace(/Ț/g, "Ţ").replace(/ț/g, "ţ");
 const amount = (value: unknown) => Number(value || 0).toFixed(2);
 const dateOnly = (value: unknown) => String(value || "").slice(0, 10);
+const unitCode = (value: unknown) => {
+  const key = String(value || "buc").trim().toLowerCase().normalize("NFD").split("").filter(ch => { const cp=ch.charCodeAt(0); return cp<768 || cp>879; }).join("").replaceAll(" ","");
+  const codes: Record<string,string> = {
+    buc:"C62", bucata:"C62", bucati:"C62", unitate:"C62", unitati:"C62",
+    serviciu:"E48", servicii:"E48", serv:"E48",
+    ora:"HUR", ore:"HUR", h:"HUR",
+    zi:"DAY", zile:"DAY",
+    m:"MTR", metru:"MTR", metri:"MTR", ml:"MTR",
+    m2:"MTK", mp:"MTK", m3:"MTQ",
+    kg:"KGM", kilogram:"KGM", g:"GRM", gram:"GRM",
+    l:"LTR", litru:"LTR", litri:"LTR", set:"SET", km:"KMT", minut:"MIN", minute:"MIN"
+  };
+  const code = codes[key];
+  if (!code) throw new Error("Unitatea de măsură „" + String(value) + "” nu are o mapare RO e-Factura. Folosește buc, serviciu, ore, zi, m, m², m³, kg, g, l, set sau km.");
+  return code;
+};
 
 function buildInvoiceXml(invoice: any, buyerIsVatPayer: boolean) {
   const lines = Array.isArray(invoice.items) ? invoice.items : [];
@@ -23,14 +39,14 @@ function buildInvoiceXml(invoice: any, buyerIsVatPayer: boolean) {
   if (!(total > 0) || Math.abs(total - net - vat) > 0.02) throw new Error("Totalurile facturii nu se reconciliază.");
   const xmlLines = lines.map((l: any, i: number) => {
     const qty = Number(l.cantitate || 0), price = Number(l.pret_unitar || 0);
-    const lineNet = Number(l.valoare_fara_tva ?? qty * price);
+    const lineNet = Number(l.valoare_fara_tva ?? qty * price);\n    const unit = unitCode(l.unitate);
     if (!String(l.denumire || l.descriere || "").trim() || qty <= 0 || price < 0) throw new Error("Poziția " + (i + 1) + " are date incomplete.");
     if (Number(l.cota_tva || 0) !== 0 || Number(l.valoare_tva || 0) !== 0) throw new Error("Generatorul este configurat momentan doar pentru facturi fără TVA.");
     return `<cac:InvoiceLine>
-      <cbc:ID>${i + 1}</cbc:ID><cbc:InvoicedQuantity unitCode="C62">${qty}</cbc:InvoicedQuantity>
+      <cbc:ID>${i + 1}</cbc:ID><cbc:InvoicedQuantity unitCode="${unit}">${qty}</cbc:InvoicedQuantity>
       <cbc:LineExtensionAmount currencyID="RON">${amount(lineNet)}</cbc:LineExtensionAmount>
       <cac:Item><cbc:Name>${esc(legacyRo(l.denumire || l.descriere))}</cbc:Name><cbc:Description>${esc(l.denumire || l.descriere)}</cbc:Description><cac:ClassifiedTaxCategory><cbc:ID>O</cbc:ID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:ClassifiedTaxCategory></cac:Item>
-      <cac:Price><cbc:PriceAmount currencyID="RON">${amount(price)}</cbc:PriceAmount><cbc:BaseQuantity unitCode="C62">1</cbc:BaseQuantity></cac:Price>
+      <cac:Price><cbc:PriceAmount currencyID="RON">${amount(price)}</cbc:PriceAmount><cbc:BaseQuantity unitCode="${unit}">1</cbc:BaseQuantity></cac:Price>
     </cac:InvoiceLine>`;
   }).join("");
   const address = String(invoice.client_adresa || "").trim();
