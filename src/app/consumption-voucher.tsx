@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 type Product = { id: number; denumire: string; cod: string | null; pret_unitar: number | null; stoc: number; activ: boolean };
 type Line = { produs_id: string; cantitate: string };
 type Voucher = { id: number; numar: string; data_bon: string; destinatie: string; primit_de: string | null; total: number };
+type Receipt = { anaf_message_id:string; anaf_cif:string; invoice_number:string|null; invoice_series:string|null; invoice_date:string|null; supplier_name:string|null; product_id:number; product_name:string; product_code:string|null; measuring_unit:string|null; quantity:number; unit_cost:number };
 
 const today = () => new Date().toLocaleDateString("en-CA");
 const responsabilImplicit = "Gălățanu Cezar";
@@ -15,6 +16,9 @@ const esc = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, c => ({ 
 export default function ConsumptionVoucher() {
   const [products, setProducts] = useState<Product[]>([]);
   const [vouchers, setVouchers] = useState<Voucher[]>([]);
+  const [receipts,setReceipts]=useState<Receipt[]>([]);
+  const [sourceKey,setSourceKey]=useState("");
+  const [sourceLoading,setSourceLoading]=useState(false);
   const [lines, setLines] = useState<Line[]>([{ produs_id: "", cantitate: "1" }]);
   const [dataBon, setDataBon] = useState(today);
   const [destinatie, setDestinatie] = useState("");
@@ -26,9 +30,10 @@ export default function ConsumptionVoucher() {
 
   const loadData = useCallback(async () => {
     setLoading(true);
-    const [p, v] = await Promise.all([
+    const [p, v, r] = await Promise.all([
       supabase.from("produse_catalog").select("id,denumire,cod,pret_unitar,stoc,activ").eq("activ", true).order("denumire"),
       supabase.from("bonuri_consum").select("id,numar,data_bon,destinatie,primit_de,total").order("created_at", { ascending: false }).limit(50),
+      supabase.from("receptii_stoc").select("anaf_message_id,anaf_cif,invoice_number,invoice_series,invoice_date,supplier_name,product_id,product_name,product_code,measuring_unit,quantity,unit_cost").order("purchase_date",{ascending:false}),
     ]);
     if (p.error) setMessage("Nu am putut încărca produsele și stocurile: " + p.error.message);
     else setProducts((p.data || []) as Product[]);
@@ -44,7 +49,7 @@ export default function ConsumptionVoucher() {
     const qty = Number(line.cantitate);
     return { ...line, product, qty, value: product ? qty * Number(product.pret_unitar || 0) : 0 };
   });
-  const total = selectedLines.reduce((sum, line) => sum + (Number.isFinite(line.value) ? line.value : 0), 0);
+  const total = selectedLines.reduce((sum, line) => sum + (Number.isFinite(line.value) ? line.value : 0), 0);\n  const sourceInvoices=useMemo(()=>{const map=new Map<string,Receipt>();for(const r of receipts){const key=r.anaf_cif+"|"+r.anaf_message_id;if(!map.has(key))map.set(key,r)}return Array.from(map.entries()).map(([key,r])=>({key,label:[r.invoice_series,r.invoice_number].filter(Boolean).join(" ")||"Factura SPV" ,supplier:r.supplier_name||"Furnizor",date:r.invoice_date||""}))},[receipts]);\n  const selectSourceInvoice=async(key:string)=>{setSourceKey(key);if(!key){setLines([{produs_id:"",cantitate:"1"}]);return}setSourceLoading(true);setMessage("");const [cif,messageId]=key.split("|");const matching=receipts.filter(r=>r.anaf_cif===cif&&r.anaf_message_id===messageId);const {data:headers,error:headerError}=await supabase.from("bonuri_consum").select("id").eq("source_anaf_cif",cif).eq("source_anaf_message_id",messageId);if(headerError){setMessage("Nu am putut verifica consumurile anterioare: "+headerError.message);setSourceLoading(false);return}const ids=(headers||[]).map((x:any)=>x.id);let used=new Map<number,number>();if(ids.length){const {data:positions,error:posError}=await supabase.from("bonuri_consum_pozitii").select("produs_id,cantitate").in("bon_consum_id",ids);if(posError){setMessage("Nu am putut verifica produsele deja consumate: "+posError.message);setSourceLoading(false);return}for(const p of positions||[])used.set(Number(p.produs_id),(used.get(Number(p.produs_id))||0)+Number(p.cantitate))}const grouped=new Map<number,{qty:number;cost:number}>();for(const r of matching){const g=grouped.get(r.product_id)||{qty:0,cost:Number(r.unit_cost||0)};g.qty+=Number(r.quantity||0);g.cost=Number(r.unit_cost||g.cost);grouped.set(r.product_id,g)}const next=Array.from(grouped.entries()).map(([id,g])=>({produs_id:String(id),cantitate:String(Math.max(0,g.qty-(used.get(id)||0))),product:products.find(p=>p.id===id)})).filter(x=>Number(x.cantitate)>0);setLines(next.length?next.map(x=>({produs_id:x.produs_id,cantitate:x.cantitate})):[]);if(!next.length)setMessage("Toate cantitățile recepționate din această factură au fost deja consumate.");setSourceLoading(false)};
 
   const printVoucher = async (voucher: Voucher) => {
     const win = window.open("", "_blank");
@@ -111,14 +116,14 @@ export default function ConsumptionVoucher() {
     setBusy(true);
     const { data, error } = await supabase.rpc("emitere_bon_consum", {
       p_data: dataBon || today(), p_destinatie: destinatie.trim(), p_predat_de: responsabil.trim(),
-      p_primit_de: responsabil.trim(), p_observatii: observatii.trim(), p_pozitii: payload,
+      p_primit_de: responsabil.trim(), p_observatii: observatii.trim(), p_pozitii: payload,\n      p_source_anaf_message_id: sourceKey?sourceKey.split("|")[1]:null, p_source_anaf_cif:sourceKey?sourceKey.split("|")[0]:null, p_source_invoice_number:sourceKey?(sourceInvoices.find(x=>x.key===sourceKey)?.label||null):null,
     });
     if (error) {
       setMessage("Bonul nu a fost emis: " + error.message);
     } else {
       const result = Array.isArray(data) ? data[0] : data;
       setMessage(`Bonul ${result?.bon_numar || ""} a fost emis, iar stocul a fost actualizat.`);
-      setLines([{ produs_id: "", cantitate: "1" }]); setDestinatie(""); setResponsabil(responsabilImplicit); setObservatii("");
+      setLines([{ produs_id: "", cantitate: "1" }]); setSourceKey(""); setDestinatie(""); setResponsabil(responsabilImplicit); setObservatii("");
       await loadData();
     }
     setBusy(false);
@@ -136,13 +141,13 @@ export default function ConsumptionVoucher() {
       <div className="field" style={{ gridColumn: "1 / -1" }}><label htmlFor="consumption-responsible">Responsabil (solicitant, gestionar și primitor)</label><input id="consumption-responsible" value={responsabil} onChange={e => setResponsabil(e.target.value)} placeholder="Numele persoanei care îndeplinește toate rolurile" /><small className="muted">Același nume va apărea la toate cele trei rubrici de semnătură.</small></div>
       <div className="field" style={{ gridColumn: "1 / -1" }}><label htmlFor="consumption-notes">Observații</label><textarea id="consumption-notes" rows={2} value={observatii} onChange={e => setObservatii(e.target.value)} /></div>
     </div>
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, margin: "20px 0 8px", flexWrap: "wrap" }}><h2 style={{ margin: 0 }}>Produse consumate</h2><button className="btn secondary" onClick={() => setLines(v => [...v, { produs_id: "", cantitate: "1" }])}>+ Adaugă produs</button></div>
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, margin: "20px 0 8px", flexWrap: "wrap" }}><h2 style={{ margin: 0 }}>Produse consumate</h2>{!sourceKey&&<button className="btn secondary" onClick={() => setLines(v => [...v, { produs_id: "", cantitate: "1" }])}>+ Adaugă produs</button>}</div>{sourceKey&&<p className="muted">Produsele sunt preluate automat din recepția facturii. Poți modifica doar cantitatea consumată.</p>}
     <div className="scroll"><table className="table"><thead><tr><th>Produs</th><th>Stoc disponibil</th><th>Cantitate</th><th>Valoare estimată</th><th></th></tr></thead><tbody>
-      {selectedLines.map((line, i) => <tr key={i}><td><select value={line.produs_id} onChange={e => setLines(v => v.map((x, j) => j === i ? { ...x, produs_id: e.target.value } : x))}><option value="">Alege produs…</option>{products.map(p => <option key={p.id} value={p.id}>{p.denumire}{p.cod ? ` · ${p.cod}` : ""}</option>)}</select></td><td>{line.product ? `${line.product.stoc} buc.` : "—"}</td><td><input aria-label={`Cantitatea poziției ${i + 1}`} type="number" min="0.001" step="0.001" value={line.cantitate} onChange={e => setLines(v => v.map((x, j) => j === i ? { ...x, cantitate: e.target.value } : x))} style={{ maxWidth: 130 }} /></td><td>{line.product ? money(line.value) : "—"}</td><td><button className="btn danger" disabled={lines.length === 1} onClick={() => setLines(v => v.filter((_, j) => j !== i))}>Elimină</button></td></tr>)}
+      {selectedLines.map((line, i) => <tr key={i}><td><select disabled={!!sourceKey} value={line.produs_id} onChange={e => setLines(v => v.map((x, j) => j === i ? { ...x, produs_id: e.target.value } : x))}><option value="">Alege produs…</option>{products.map(p => <option key={p.id} value={p.id}>{p.denumire}{p.cod ? ` · ${p.cod}` : ""}</option>)}</select></td><td>{line.product ? `${line.product.stoc} buc.` : "—"}</td><td><input aria-label={`Cantitatea poziției ${i + 1}`} type="number" min="0.001" step="0.001" value={line.cantitate} onChange={e => setLines(v => v.map((x, j) => j === i ? { ...x, cantitate: e.target.value } : x))} style={{ maxWidth: 130 }} /></td><td>{line.product ? money(line.value) : "—"}</td><td>{!sourceKey&&<button className="btn danger" disabled={lines.length === 1} onClick={() => setLines(v => v.filter((_, j) => j !== i))}>Elimină</button>}</td></tr>)}
       {!products.length && !loading && <tr><td colSpan={5}>Nu există produse active în catalog.</td></tr>}
     </tbody><tfoot><tr><th colSpan={3} className="num">Total estimat</th><th>{money(total)}</th><th></th></tr></tfoot></table></div>
     <p className="muted">Stocul se validează și se actualizează atomic la emitere. Verifică atent cantitățile; emiterea înregistrează mișcarea reală de stoc.</p>
-    <button className="btn" onClick={() => void issue()} disabled={busy || loading}>{busy ? "Se emite…" : "Emite bonul de consum"}</button>
+    <button className="btn" onClick={() => void issue()} disabled={busy || loading || sourceLoading || !lines.length}>{busy ? "Se emite…" : "Emite bonul de consum"}</button>
     <div style={{ marginTop: 32, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}><div><h2 style={{ margin: 0 }}>Bonuri emise recent</h2><p className="muted">Ultimele 50 de bonuri salvate în aplicație.</p></div></div>
     <div className="scroll"><table className="table"><thead><tr><th>Număr</th><th>Data</th><th>Destinație</th><th>Primit de</th><th>Total</th><th></th></tr></thead><tbody>{vouchers.map(v => <tr key={v.id}><td>{v.numar}</td><td>{v.data_bon}</td><td>{v.destinatie}</td><td>{v.primit_de || "—"}</td><td>{money(Number(v.total || 0))}</td><td><button className="btn secondary" onClick={() => void printVoucher(v)}>Imprimă</button></td></tr>)}{!vouchers.length && !loading && <tr><td colSpan={6}>Nu există bonuri emise încă.</td></tr>}</tbody></table></div>
   </section>;
