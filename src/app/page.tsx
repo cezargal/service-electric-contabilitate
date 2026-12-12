@@ -7,7 +7,7 @@ import ConsumptionVoucher from "./consumption-voucher";
 
 type Client={id:string;tip_client:string;denumire:string;cui?:string;nr_reg_com?:string;adresa?:string;email?:string;telefon?:string};
 type Line={denumire:string;descriere:string;cantitate:number;unitate:string;pret_unitar:number;cota_tva:number};
-type Invoice={id:string;serie:string;numar:number;data_document:string;client_id?:string|null;client_denumire:string;client_cui?:string;client_adresa?:string;tip_document?:string;avans_disponibil?:number;avans_total_regularizat?:number;total:number;status:string;status_anaf?:string|null;xml_e_factura?:string|null;id_descarcare_anaf?:string|null;trimisa_anaf_la?:string|null;total_incasat?:number;rest_de_plata?:number;status_incasare?:"achitata"|"partial"|"neachitata"};
+type Invoice={id:string;serie:string;numar:number;data_document:string;client_id?:string|null;client_denumire:string;client_cui?:string;client_adresa?:string;tip_document?:string;avans_disponibil?:number;avans_total_regularizat?:number;total_avans_regularizat_pe_factura?:number;total:number;status:string;status_anaf?:string|null;xml_e_factura?:string|null;id_descarcare_anaf?:string|null;trimisa_anaf_la?:string|null;total_incasat?:number;rest_de_plata?:number;status_incasare?:"achitata"|"partial"|"neachitata"};
 const money=(n:number)=>new Intl.NumberFormat("ro-RO",{style:"currency",currency:"RON"}).format(n||0);
 const moneyInCurrency=(n:number,currency="RON")=>{const code=String(currency||"RON").trim().toUpperCase();try{return new Intl.NumberFormat("ro-RO",{style:"currency",currency:code}).format(Number(n)||0)}catch{return new Intl.NumberFormat("ro-RO",{maximumFractionDigits:2}).format(Number(n)||0)+" "+(code||"RON")}};
 const dateIso=(d:Date)=>d.toISOString().slice(0,10);
