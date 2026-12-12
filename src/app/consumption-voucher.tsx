@@ -8,6 +8,7 @@ type Line = { produs_id: string; cantitate: string };
 type Voucher = { id: number; numar: string; data_bon: string; destinatie: string; primit_de: string | null; total: number };
 
 const today = () => new Date().toLocaleDateString("en-CA");
+const responsabilImplicit = "Gălățanu Cezar";
 const money = (value: number) => new Intl.NumberFormat("ro-RO", { style: "currency", currency: "RON" }).format(value);
 const esc = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 
@@ -17,8 +18,7 @@ export default function ConsumptionVoucher() {
   const [lines, setLines] = useState<Line[]>([{ produs_id: "", cantitate: "1" }]);
   const [dataBon, setDataBon] = useState(today);
   const [destinatie, setDestinatie] = useState("");
-  const [predatDe, setPredatDe] = useState("");
-  const [primitDe, setPrimitDe] = useState("");
+  const [responsabil, setResponsabil] = useState(responsabilImplicit);
   const [observatii, setObservatii] = useState("");
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -80,8 +80,8 @@ export default function ConsumptionVoucher() {
       th:nth-child(6),td:nth-child(6){width:19%;text-align:right}
       .total{display:flex;justify-content:flex-end;margin-top:9px;font-size:13px;font-weight:bold}
       .note{border-top:1px solid #aaa;margin-top:12px;padding-top:7px;white-space:pre-wrap;line-height:1.45}
-      .sign{display:flex;justify-content:space-between;gap:28px;margin-top:42px}
-      .sign div{width:46%;border-top:1px solid #333;padding-top:6px;text-align:center;line-height:1.5}
+      .sign{display:flex;justify-content:space-between;gap:18px;margin-top:42px}
+      .sign div{flex:1;border-top:1px solid #333;padding-top:6px;text-align:center;line-height:1.5}
       .small{font-size:9px;color:#444}
       @media print{button{display:none}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
       </style>
@@ -97,7 +97,7 @@ export default function ConsumptionVoucher() {
       <table><thead><tr><th>Nr. crt.</th><th>Denumirea produselor</th><th>Cod</th><th>U/M și cantitate</th><th>Preț unitar (lei)</th><th>Valoare (lei)</th></tr></thead><tbody>${items.map((item, i) => `<tr><td>${i + 1}</td><td>${esc(item.denumire)}</td><td>${esc(item.cod || "—")}</td><td>${esc(item.unitate || "buc")} · ${esc(item.cantitate)}</td><td>${money(Number(item.pret_unitar || 0))}</td><td>${money(Number(item.valoare || Number(item.cantitate || 0) * Number(item.pret_unitar || 0)))}</td></tr>`).join("")}</tbody></table>
       <div class="total">TOTAL: ${money(Number(h.total || 0))}</div>
       <div class="note">${h.observatii ? "<b>Observații:</b> " + esc(h.observatii) : ""}</div>
-      <div class="sign"><div><b>Predat de</b><br>${esc(h.predat_de || "Nume și semnătură")}</div><div><b>Primit de</b><br>${esc(h.primit_de || "Nume și semnătură")}</div></div>
+      <div class="sign"><div><b>Solicitant</b><br>${esc(h.predat_de || h.primit_de || responsabilImplicit)}<br>Semnătura</div><div><b>Gestionar predător</b><br>${esc(h.predat_de || h.primit_de || responsabilImplicit)}<br>Semnătura</div><div><b>Primitor</b><br>${esc(h.primit_de || h.predat_de || responsabilImplicit)}<br>Semnătura</div></div>
       <div class="small" style="margin-top:18px">Întocmit pentru evidența mișcării materialelor în gestiunea internă SERVICE ELECTRIC.</div>
       <script>window.onload=()=>window.print()<\/script></html>`);
     win.document.close();
@@ -110,15 +110,15 @@ export default function ConsumptionVoucher() {
     const payload = lines.map(line => ({ produs_id: Number(line.produs_id), cantitate: Number(line.cantitate) })).sort((a, b) => a.produs_id - b.produs_id);
     setBusy(true);
     const { data, error } = await supabase.rpc("emitere_bon_consum", {
-      p_data: dataBon || today(), p_destinatie: destinatie.trim(), p_predat_de: predatDe.trim(),
-      p_primit_de: primitDe.trim(), p_observatii: observatii.trim(), p_pozitii: payload,
+      p_data: dataBon || today(), p_destinatie: destinatie.trim(), p_predat_de: responsabil.trim(),
+      p_primit_de: responsabil.trim(), p_observatii: observatii.trim(), p_pozitii: payload,
     });
     if (error) {
       setMessage("Bonul nu a fost emis: " + error.message);
     } else {
       const result = Array.isArray(data) ? data[0] : data;
       setMessage(`Bonul ${result?.bon_numar || ""} a fost emis, iar stocul a fost actualizat.`);
-      setLines([{ produs_id: "", cantitate: "1" }]); setDestinatie(""); setPredatDe(""); setPrimitDe(""); setObservatii("");
+      setLines([{ produs_id: "", cantitate: "1" }]); setDestinatie(""); setResponsabil(responsabilImplicit); setObservatii("");
       await loadData();
     }
     setBusy(false);
@@ -133,8 +133,7 @@ export default function ConsumptionVoucher() {
     <div className="grid">
       <div className="field"><label htmlFor="consumption-date">Data</label><input id="consumption-date" type="date" value={dataBon} onChange={e => setDataBon(e.target.value)} /></div>
       <div className="field"><label htmlFor="consumption-destination">Destinație / loc de consum *</label><input id="consumption-destination" value={destinatie} onChange={e => setDestinatie(e.target.value)} placeholder="Ex.: lucrare, sediu, autovehicul" /></div>
-      <div className="field"><label htmlFor="consumption-giver">Predat de</label><input id="consumption-giver" value={predatDe} onChange={e => setPredatDe(e.target.value)} /></div>
-      <div className="field"><label htmlFor="consumption-receiver">Primit de</label><input id="consumption-receiver" value={primitDe} onChange={e => setPrimitDe(e.target.value)} /></div>
+      <div className="field" style={{ gridColumn: "1 / -1" }}><label htmlFor="consumption-responsible">Responsabil (solicitant, gestionar și primitor)</label><input id="consumption-responsible" value={responsabil} onChange={e => setResponsabil(e.target.value)} placeholder="Numele persoanei care îndeplinește toate rolurile" /><small className="muted">Același nume va apărea la toate cele trei rubrici de semnătură.</small></div>
       <div className="field" style={{ gridColumn: "1 / -1" }}><label htmlFor="consumption-notes">Observații</label><textarea id="consumption-notes" rows={2} value={observatii} onChange={e => setObservatii(e.target.value)} /></div>
     </div>
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, margin: "20px 0 8px", flexWrap: "wrap" }}><h2 style={{ margin: 0 }}>Produse consumate</h2><button className="btn secondary" onClick={() => setLines(v => [...v, { produs_id: "", cantitate: "1" }])}>+ Adaugă produs</button></div>
