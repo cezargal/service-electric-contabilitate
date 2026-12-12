@@ -78,7 +78,9 @@ function buildInvoiceXml(invoice: any, buyerIsVatPayer: boolean) {
   const cityMatch = address.match(/(?:MUN(?:ICIPIUL)?|ORAȘ|ORAS|COM(?:UNA)?)\.?\s*([^,]+)/i);
   const buyerCity = cityMatch?.[1]?.trim() || (address.length < 45 ? address : "");
   if (!buyerCity) throw new Error("Nu am putut identifica localitatea beneficiarului din adresă. Completează adresa cu municipiul / orașul / comuna.");
-  // OUG 120/2021, art. 10^1 alin. (3): for a B2C buyer who does not provide a tax identifier, use 13 zeroes instead of the buyer identifier in RO e-Factura.\n  const buyerIdentifier = isB2C ? "0000000000000" : buyerCui;\n  const buyerEndpoint = `<cac:PartyIdentification><cbc:ID>${esc(buyerIdentifier)}</cbc:ID></cac:PartyIdentification>`;
+  // OUG 120/2021, art. 10^1 alin. (3): for a B2C buyer who does not provide a tax identifier, use 13 zeroes instead of the buyer identifier in RO e-Factura.
+  const buyerIdentifier = isB2C ? "0000000000000" : buyerCui;
+  const buyerEndpoint = `<cac:PartyIdentification><cbc:ID>${esc(buyerIdentifier)}</cbc:ID></cac:PartyIdentification>`;
   // RO-CIUS BR-CO-25: a positive payable amount requires a due date or payment terms.
   // If the invoice has no explicit due date, use the issue date as immediate payment date.
   const dueDate = dateOnly(invoice.data_scadenta) || issueDate;
