@@ -30,6 +30,8 @@ function buildInvoiceXml(invoice: any, buyerIsVatPayer: boolean) {
   if (!lines.length) throw new Error("Factura nu conține poziții.");
   const issueDate = dateOnly(invoice.data_document);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(issueDate)) throw new Error("Data facturii nu este validă.");
+  const deliveryDate = dateOnly(invoice.data_prestarii);
+  const delivery = deliveryDate ? `<cac:Delivery><cbc:ActualDeliveryDate>${deliveryDate}</cbc:ActualDeliveryDate></cac:Delivery>` : "";
   const invoiceId = String(invoice.serie || "") + " " + String(invoice.numar || "");
   const buyerCui = String(invoice.client_cui || "").replace(/^RO/i, "").replace(/[^0-9]/g, "");
   const isB2C = !buyerCui;
@@ -39,7 +41,8 @@ function buildInvoiceXml(invoice: any, buyerIsVatPayer: boolean) {
   if (!(total > 0) || Math.abs(total - net - vat) > 0.02) throw new Error("Totalurile facturii nu se reconciliază.");
   const xmlLines = lines.map((l: any, i: number) => {
     const qty = Number(l.cantitate || 0), price = Number(l.pret_unitar || 0);
-    const lineNet = Number(l.valoare_fara_tva ?? qty * price);\n    const unit = unitCode(l.unitate);
+    const lineNet = Number(l.valoare_fara_tva ?? qty * price);
+    const unit = unitCode(l.unitate);
     if (!String(l.denumire || l.descriere || "").trim() || qty <= 0 || price < 0) throw new Error("Poziția " + (i + 1) + " are date incomplete.");
     if (Number(l.cota_tva || 0) !== 0 || Number(l.valoare_tva || 0) !== 0) throw new Error("Generatorul este configurat momentan doar pentru facturi fără TVA.");
     return `<cac:InvoiceLine>
@@ -65,7 +68,7 @@ function buildInvoiceXml(invoice: any, buyerIsVatPayer: boolean) {
 <Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
   <cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:efactura.mfinante.ro:CIUS-RO:1.0.1</cbc:CustomizationID>
   <cbc:ID>${esc(invoiceId)}</cbc:ID><cbc:IssueDate>${issueDate}</cbc:IssueDate>${due}
-  <cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode><cbc:DocumentCurrencyCode>RON</cbc:DocumentCurrencyCode>
+  <cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode><cbc:DocumentCurrencyCode>RON</cbc:DocumentCurrencyCode>${delivery}
   <cac:AccountingSupplierParty><cac:Party>
     <cac:PartyIdentification><cbc:ID>43594993</cbc:ID></cac:PartyIdentification>
     <cac:PostalAddress><cbc:StreetName>G MINDRESTI</cbc:StreetName><cbc:CityName>SAT MANDRESTI COM. VLADENI</cbc:CityName><cbc:CountrySubentity>RO-BT</cbc:CountrySubentity><cac:Country><cbc:IdentificationCode>RO</cbc:IdentificationCode></cac:Country></cac:PostalAddress>
