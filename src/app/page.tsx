@@ -756,7 +756,8 @@ body *{visibility:hidden!important}
     <div style={{flex:"1 1 52%",minWidth:0,textAlign:"right"}}>
      <div style={{fontSize:29,fontWeight:800,letterSpacing:.4,lineHeight:1.1}}>FACTURA</div>
      <div style={{fontWeight:700,marginTop:8}}>Serie/Număr: {current.serie} / {current.numar}</div>
-     <div style={{fontWeight:700,marginTop:5}}>Data emiterii: {current.data_document}</div>\n     {current.data_prestarii&&<div style={{fontWeight:700,marginTop:5}}>Data livrării/prestării sau a avansului: {current.data_prestarii}</div>}
+     <div style={{fontWeight:700,marginTop:5}}>Data emiterii: {current.data_document}</div>
+     {current.data_prestarii&&<div style={{fontWeight:700,marginTop:5}}>Data livrării/prestării sau a avansului: {current.data_prestarii}</div>}
      {current.data_scadenta&&<div style={{marginTop:5}}>Data scadență: {current.data_scadenta}</div>}
     </div>
    </div>
