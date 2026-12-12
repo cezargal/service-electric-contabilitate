@@ -15,7 +15,7 @@ type StockReceipt = {
 };
 type StockProduct = {id:number;denumire:string;cod?:string|null;stoc:number;stoc_minim:number;activ:boolean};
 type Props = { sourceInvoice:any; onSourceConsumed:()=>void };
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>{const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Bucharest",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const part=(type:string)=>parts.find(x=>x.type===type)?.value||"";return part("year")+"-"+part("month")+"-"+part("day")};
 const money=(n:number)=>new Intl.NumberFormat("ro-RO",{style:"currency",currency:"RON"}).format(n||0);
 const amount=(value:any)=>{const n=Number(String(value??"0").trim().replace(",", "."));return Number.isFinite(n)?n:0};
 function grossUnitCost(line:any,invoice:any){const qty=amount(line?.quantity);const netLine=amount(line?.line_total??line?.lineTotal);const tax=amount(line?.tax_amount??line?.taxAmount);const rawRate=line?.tax_percent??line?.taxPercent;const percent=amount(rawRate);const subtotal=amount(invoice?.subtotal);const invoiceTax=amount(invoice?.tax_total??invoice?.vatTotal)||Math.max(0,amount(invoice?.invoice_total??invoice?.total)-subtotal);const hasLineRate=rawRate!==null&&rawRate!==undefined&&String(rawRate).trim()!=="";const effectiveRate=hasLineRate?percent:(subtotal>0&&invoiceTax>0?invoiceTax/subtotal*100:0);if(qty>0&&netLine>0){if(tax>0)return Math.round(((netLine+tax)/qty)*100)/100;if(effectiveRate>0)return Math.round((netLine*(1+effectiveRate/100)/qty)*100)/100;return Math.round((netLine/qty)*100)/100;}const unit=amount(line?.unit_price??line?.unitPrice);return Math.round((unit*(1+effectiveRate/100))*100)/100;}
