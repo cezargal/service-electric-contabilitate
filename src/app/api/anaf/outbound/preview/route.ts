@@ -36,13 +36,14 @@ function buildInvoiceXml(invoice: any, buyerIsVatPayer: boolean) {
   const invoiceId = String(invoice.serie || "") + " " + String(invoice.numar || "");
   const buyerCui = String(invoice.client_cui || "").replace(/^RO/i, "").replace(/[^0-9]/g, "");
   const isB2C = !buyerCui;
-  const net = lines.reduce((s: number, l: any) => s + Number(l.valoare_fara_tva ?? Number(l.cantitate || 0) * Number(l.pret_unitar || 0)), 0);
+  const grossNet = lines.reduce((s: number, l: any) => s + Number(l.valoare_fara_tva ?? Number(l.cantitate || 0) * Number(l.pret_unitar || 0)), 0);
   const vat = lines.reduce((s: number, l: any) => s + Number(l.valoare_tva || 0), 0);
   const advances = Array.isArray(invoice.regularizari_avans) ? invoice.regularizari_avans : [];
-  const prepaidAmount = advances.reduce((sum: number, a: any) => sum + Number(a.suma || 0), 0);
-  const total = Number(invoice.total ?? net + vat - prepaidAmount);
-  if (total < 0 || Math.abs(total - (net + vat - prepaidAmount)) > 0.02) throw new Error("Totalurile facturii nu se reconciliază cu avansurile regularizate.");
-  const xmlLines = lines.map((l: any, i: number) => {
+  const advanceTotal = advances.reduce((sum: number, a: any) => sum + Number(a.suma || 0), 0);
+  const net = grossNet - advanceTotal;
+  const total = Number(invoice.total ?? net + vat);
+  if (total < 0 || Math.abs(total - (net + vat)) > 0.02) throw new Error("Totalurile facturii nu se reconciliază cu regularizarea avansurilor.");
+  const regularInvoiceLines = lines.map((l: any, i: number) => {
     const qty = Number(l.cantitate || 0), price = Number(l.pret_unitar || 0);
     const lineNet = Number(l.valoare_fara_tva ?? qty * price);
     const unit = unitCode(l.unitate);
@@ -51,12 +52,25 @@ function buildInvoiceXml(invoice: any, buyerIsVatPayer: boolean) {
     return `<cac:InvoiceLine>
       <cbc:ID>${i + 1}</cbc:ID><cbc:InvoicedQuantity unitCode="${unit}">${qty}</cbc:InvoicedQuantity>
       <cbc:LineExtensionAmount currencyID="RON">${amount(lineNet)}</cbc:LineExtensionAmount>
-      <cac:Item><cbc:Name>${esc(legacyRo(l.denumire || l.descriere))}</cbc:Name><cbc:Description>${esc(l.denumire || l.descriere)}</cbc:Description><cac:ClassifiedTaxCategory><cbc:ID>O</cbc:ID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:ClassifiedTaxCategory></cac:Item>
+      <cac:Item><cbc:Name>${esc(legacyRo(l.denumire || l.descriere))}</cbc:Name><cbc:Description>${esc(l.denumire || l.descriere)}</cbc:Description><cac:ClassifiedTaxCategory><cbc:ID>O</cbc:ID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:ClassifiedTaxCategory></cac:Item>
       <cac:Price><cbc:PriceAmount currencyID="RON">${amount(price)}</cbc:PriceAmount><cbc:BaseQuantity unitCode="${unit}">1</cbc:BaseQuantity></cac:Price>
     </cac:InvoiceLine>`;
-  }).join("");
+  });
+  const advanceInvoiceLines = advances.map((a: any, i: number) => {
+    const value = Number(a.suma || 0);
+    if (!(value > 0)) throw new Error("Valoarea regularizării avansului nu este validă.");
+    const reference = String(a.serie || "") + " " + String(a.numar || "");
+    const description = "Stornare avans conform facturii " + reference + " din " + dateOnly(a.data_document);
+    const unit = unitCode("buc");
+    return `<cac:InvoiceLine>
+      <cbc:ID>${lines.length + i + 1}</cbc:ID><cbc:InvoicedQuantity unitCode="${unit}">-1</cbc:InvoicedQuantity>
+      <cbc:LineExtensionAmount currencyID="RON">${amount(-value)}</cbc:LineExtensionAmount>
+      <cac:Item><cbc:Name>${esc(legacyRo(description))}</cbc:Name><cbc:Description>${esc(description)}</cbc:Description><cac:ClassifiedTaxCategory><cbc:ID>O</cbc:ID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:ClassifiedTaxCategory></cac:Item>
+      <cac:Price><cbc:PriceAmount currencyID="RON">${amount(value)}</cbc:PriceAmount><cbc:BaseQuantity unitCode="${unit}">1</cbc:BaseQuantity></cac:Price>
+    </cac:InvoiceLine>`;
+  });
+  const xmlLines = [...regularInvoiceLines, ...advanceInvoiceLines].join("");
   const billingReferences = advances.map((a: any) => `<cac:BillingReference><cac:InvoiceDocumentReference><cbc:ID>${esc(String(a.serie || "") + " " + String(a.numar || ""))}</cbc:ID><cbc:IssueDate>${dateOnly(a.data_document)}</cbc:IssueDate></cac:InvoiceDocumentReference></cac:BillingReference>`).join("");
-  const prepaidPayments = advances.map((a: any) => `<cac:PrepaidPayment><cbc:ID>${esc(String(a.serie || "") + " " + String(a.numar || ""))}</cbc:ID><cbc:PaidAmount currencyID="RON">${amount(Number(a.suma || 0))}</cbc:PaidAmount></cac:PrepaidPayment>`).join("");
   const address = String(invoice.client_adresa || "").trim();
   const buyerName = String(invoice.client_denumire || "").trim();
   if (!buyerName) throw new Error("Lipsește denumirea beneficiarului.");
@@ -89,12 +103,11 @@ function buildInvoiceXml(invoice: any, buyerIsVatPayer: boolean) {
     ${invoice.client_email ? `<cac:Contact><cbc:ElectronicMail>${esc(invoice.client_email)}</cbc:ElectronicMail></cac:Contact>` : ""}
   </cac:Party></cac:AccountingCustomerParty>
   ${delivery}
-  ${prepaidPayments}
   <cac:TaxTotal><cbc:TaxAmount currencyID="RON">0.00</cbc:TaxAmount><cac:TaxSubtotal><cbc:TaxableAmount currencyID="RON">${amount(net)}</cbc:TaxableAmount><cbc:TaxAmount currencyID="RON">0.00</cbc:TaxAmount><cac:TaxCategory><cbc:ID>O</cbc:ID><cbc:TaxExemptionReasonCode>VATEX-EU-O</cbc:TaxExemptionReasonCode><cbc:TaxExemptionReason>Entitatea nu este inregistrata in scopuri de TVA</cbc:TaxExemptionReason><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:TaxCategory></cac:TaxSubtotal></cac:TaxTotal>
-  <cac:LegalMonetaryTotal><cbc:LineExtensionAmount currencyID="RON">${amount(net)}</cbc:LineExtensionAmount><cbc:TaxExclusiveAmount currencyID="RON">${amount(net)}</cbc:TaxExclusiveAmount><cbc:TaxInclusiveAmount currencyID="RON">${amount(net + vat)}</cbc:TaxInclusiveAmount>${prepaidAmount>0?`<cbc:PrepaidAmount currencyID="RON">${amount(prepaidAmount)}</cbc:PrepaidAmount>`:""}<cbc:PayableAmount currencyID="RON">${amount(total)}</cbc:PayableAmount></cac:LegalMonetaryTotal>
+  <cac:LegalMonetaryTotal><cbc:LineExtensionAmount currencyID="RON">${amount(net)}</cbc:LineExtensionAmount><cbc:TaxExclusiveAmount currencyID="RON">${amount(net)}</cbc:TaxExclusiveAmount><cbc:TaxInclusiveAmount currencyID="RON">${amount(net + vat)}</cbc:TaxInclusiveAmount><cbc:PayableAmount currencyID="RON">${amount(total)}</cbc:PayableAmount></cac:LegalMonetaryTotal>
   ${xmlLines}
 </Invoice>`;
-  return { xml, isB2C, invoiceId, net: amount(net), total: amount(total), lineCount: lines.length };
+  return { xml, isB2C, invoiceId, net: amount(net), total: amount(total), lineCount: lines.length + advances.length };
 }
 
 export async function POST(request: NextRequest) {
