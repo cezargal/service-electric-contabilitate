@@ -82,3 +82,19 @@ body{background:var(--invoice-bg);color:#172b45}
 .panel{padding:15px;border-radius:15px}
 .table{min-width:720px}
 }
+
+
+/* Navigation grouped by workflow */
+.nav-group{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:0 0 12px;margin:0 0 5px;border-bottom:1px solid #edf1f6}
+.nav-group:last-child{border-bottom:0;margin-bottom:0}
+.nav-group-title{padding:7px 12px 3px;color:#8794a7;font-size:10px;font-weight:800;letter-spacing:.09em}
+@media screen and (min-width:1000px){
+ .shell:has(> header.top) > .tabs .nav-group{width:100%}
+ .shell:has(> header.top) > .tabs .nav-group-title{padding-left:12px}
+ .shell:has(> header.top) > .tabs .tab{flex:0 0 auto}
+}
+@media screen and (max-width:999px){
+ .tabs .nav-group{flex:0 0 auto;min-width:max-content;gap:3px;padding:0 8px 0 0;margin:0;border:0;border-right:1px solid #edf1f6}
+ .tabs .nav-group-title{padding:4px 8px 2px;font-size:9px}
+ .tabs .nav-group .tab{flex:0 0 auto}
+}
