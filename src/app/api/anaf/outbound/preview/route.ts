@@ -9,7 +9,7 @@ const legacyRo = (value: unknown) => String(value ?? "").normalize("NFC").replac
 const amount = (value: unknown) => Number(value || 0).toFixed(2);
 const dateOnly = (value: unknown) => String(value || "").slice(0, 10);
 const unitCode = (value: unknown) => {
-  const key = String(value || "buc").trim().toLowerCase().normalize("NFD").split("").filter(ch => { const cp=ch.charCodeAt(0); return cp<768 || cp>879; }).join("").replaceAll(" ","");
+  const key = String(value || "buc").trim().toLowerCase().normalize("NFD").split("").filter(ch => { const cp=ch.charCodeAt(0); return cp<768 || cp>879; }).join("").replaceAll("²","2").replaceAll("³","3").replaceAll(" ","");
   const codes: Record<string,string> = {
     buc:"C62", bucata:"C62", bucati:"C62", unitate:"C62", unitati:"C62",
     serviciu:"E48", servicii:"E48", serv:"E48",
