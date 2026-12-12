@@ -21,6 +21,7 @@ export default function Home(){
  const [session,setSession]=useState<any>(null),[loading,setLoading]=useState(true),[tab,setTab]=useState("new"),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const [mfaState,setMfaState]=useState<"checking"|"setup"|"challenge"|"ready"|"error">("checking"),[mfaFactorId,setMfaFactorId]=useState(""),[mfaQr,setMfaQr]=useState(""),[mfaSecret,setMfaSecret]=useState(""),[mfaCode,setMfaCode]=useState(""),[mfaBusy,setMfaBusy]=useState(false),[mfaError,setMfaError]=useState("");
  const [mfaRetry,setMfaRetry]=useState(0);
+ const [companyProfile,setCompanyProfile]=useState<any>({});const [invoicePrefs,setInvoicePrefs]=useState<any>({model_factura:"modern",termen_plata_zile:0,text_subsol:""});const [settingsLoading,setSettingsLoading]=useState(false),[settingsSaving,setSettingsSaving]=useState(false);
  const [clients,setClients]=useState<Client[]>([]),[invoices,setInvoices]=useState<Invoice[]>([]);
  const [clientId,setClientId]=useState(""),[clientName,setClientName]=useState(""),[cui,setCui]=useState(""),[reg,setReg]=useState(""),[address,setAddress]=useState(""),[email,setEmail]=useState(""),[phone,setPhone]=useState("");
  const [date,setDate]=useState(""),[serviceDate,setServiceDate]=useState(""),[due,setDue]=useState(""),[notes,setNotes]=useState("");
@@ -67,6 +68,7 @@ export default function Home(){
  },[session,mfaState]);
  useEffect(()=>{if(session&&mfaState==="ready"&&tab==="invoices")loadOblioHistory()},[session,mfaState,tab]);
  useEffect(()=>{if(session&&mfaState==="ready"&&tab==="archive")loadAnafArchive()},[session,mfaState,tab]);
+ useEffect(()=>{if(session&&mfaState==="ready"&&tab==="settings")loadCompanySettings()},[session,mfaState,tab]);
  useEffect(()=>{
   if(!supplierPreview)return;
   const previousOverflow=document.body.style.overflow;
@@ -83,6 +85,8 @@ export default function Home(){
   window.addEventListener("keydown",onKeyDown);
   return()=>{document.body.style.overflow=previousOverflow;window.removeEventListener("keydown",onKeyDown)};
  },[archiveInvoice]);
+ async function loadCompanySettings(){setSettingsLoading(true);const {data,error}=await supabase.rpc("app_get_company_settings");if(error){setError("Setările firmei nu au putut fi încărcate: "+error.message);setSettingsLoading(false);return}setCompanyProfile(data?.profile||{});setInvoicePrefs(data?.invoice||{model_factura:"modern",termen_plata_zile:0,text_subsol:""});setSettingsLoading(false)}
+ async function saveCompanySettings(){setSettingsSaving(true);setError("");setNotice("");const {data,error}=await supabase.rpc("app_save_company_settings",{p_profile:companyProfile,p_invoice:invoicePrefs});if(error){setError("Setările nu au putut fi salvate: "+error.message)}else{setCompanyProfile(data?.profile||companyProfile);setInvoicePrefs(data?.invoice||invoicePrefs);setNotice("Setările firmei au fost salvate.")}setSettingsSaving(false)}
  async function loadData(){setError("");const {data,error}=await supabase.rpc("app_bootstrap");if(error){setError(error.message);return}setClients(data?.clients||[]);setInvoices(data?.invoices||[])}
 
  async function loadInterventionSource(ticketId:string,fisaId:string){
@@ -506,7 +510,7 @@ export default function Home(){
   <div className="nav-group"><div className="nav-group-title">DOCUMENTE ȘI SPV</div><button className={"tab "+(tab==="spvStatus"?"active":"")} onClick={()=>{setTab("spvStatus");setError("");setNotice("");}}>Status SPV</button><button className={"tab "+(tab==="spv"?"active":"")} onClick={()=>{setTab("spv");setError("");setNotice("");}}>Preluare SPV</button><button className={"tab "+(tab==="archive"?"active":"")} onClick={()=>{setTab("archive");setError("");setNotice("");}}>Arhivă SPV</button><button className={"tab "+(tab==="deletedInvoices"?"active":"")} onClick={()=>{setTab("deletedInvoices");setError("");setNotice("");loadDeletedInvoices()}}>Facturi șterse</button></div>
   <div className="nav-group"><div className="nav-group-title">GESTIUNE STOCURI</div><button className={"tab "+(tab==="inventory"?"active":"")} onClick={()=>{setTab("inventory");setError("");setNotice("");}}>Stocuri și inventar</button><button className={"tab "+(tab==="consumption"?"active":"")} onClick={()=>{setTab("consumption");setError("");setNotice("");}}>Bon de consum</button><button className={"tab "+(tab==="inventoryBook"?"active":"")} onClick={()=>{setTab("inventoryBook");setError("");setNotice("");}}>Registru-inventar</button></div>
   <div className="nav-group"><div className="nav-group-title">RAPOARTE ȘI CONTABILITATE</div><button className={"tab "+(tab==="rjip"?"active":"")} onClick={()=>{setTab("rjip");setError("");setNotice("");}}>Registru-jurnal</button></div>
-  <div className="nav-group"><div className="nav-group-title">SETĂRI</div><button className={"tab "+(tab==="cashRegister"?"active":"")} onClick={()=>{setTab("cashRegister");setError("");setNotice("");}}>Casa de marcat</button></div>
+  <div className="nav-group"><div className="nav-group-title">SETĂRI</div><button className={"tab "+(tab==="settings"?"active":"")} onClick={()=>{setTab("settings");setError("");setNotice("");}}>Firmă și facturare</button><button className={"tab "+(tab==="cashRegister"?"active":"")} onClick={()=>{setTab("cashRegister");setError("");setNotice("");}}>Casa de marcat</button></div>
  </nav>
  {tab==="archive"&&<section className="panel no-print">
   <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center",flexWrap:"wrap"}}><div><h1>Arhivă facturi primite din SPV</h1><p className="muted">Sincronizare automată zilnică la 07:00 (ora României). Facturile XML se arhivează aici; plata și înregistrarea în RJIP se fac după verificare manuală. Documentul original rămâne nemodificat.</p></div><button className="btn" onClick={loadAnafArchive} disabled={archiveLoading}>{archiveLoading?"Se actualizează…":"Reîncarcă arhiva"}</button></div>
@@ -613,6 +617,23 @@ export default function Home(){
   <p className="muted" style={{marginTop:18,fontSize:13}}>Documentele preluate nu generează automat cheltuieli în registrul-jurnal. Înregistrarea se va face numai după verificarea documentului și a plății.</p>
  </section>}
  {tab==="documents"&&<section className="panel no-print" style={{padding:0,overflow:"hidden"}}><iframe title="Documente II" src="/documente-ii.html" style={{display:"block",width:"100%",height:"1450px",border:0,background:"#f3f6fa"}}/></section>}
+ {tab==="settings"&&<section className="panel no-print">
+  <div style={{display:"flex",justifyContent:"space-between",gap:16,alignItems:"center",flexWrap:"wrap"}}><div><h1>Setări firmă și facturare</h1><p className="muted">Datele care apar pe documentele emise și preferințele de facturare.</p></div><button className="btn" onClick={saveCompanySettings} disabled={settingsLoading||settingsSaving}>{settingsSaving?"Se salvează…":"Salvează setările"}</button></div>
+  {settingsLoading?<p className="muted">Se încarcă setările…</p>:<>
+   <h2 style={{marginTop:24}}>Profilul firmei</h2>
+   <div className="grid">
+    {([["titular","Titular"],["denumire","Denumire juridică"],["forma_juridica","Formă juridică"],["cui","CUI"],["nr_reg_com","Nr. Registrul Comerțului"],["sediu","Sediu"],["localitate","Localitate"],["judet","Județ"],["telefon","Telefon"],["email","E-mail"],["banca","Banca"],["iban","IBAN"]] as [string,string][]).map(([key,label])=><div className="field" key={key}><label>{label}</label><input value={companyProfile[key]||""} onChange={e=>setCompanyProfile((v:any)=>({...v,[key]:e.target.value}))}/></div>)}
+   </div>
+   <h2 style={{marginTop:28}}>Setări factură</h2>
+   <div className="grid">
+    <div className="field"><label>Model implicit factură</label><select value={invoicePrefs.model_factura||"modern"} onChange={e=>setInvoicePrefs((v:any)=>({...v,model_factura:e.target.value}))}><option value="clasic">Clasic</option><option value="modern">Modern</option><option value="premium">Premium</option></select><p className="muted">Modelul ales se salvează ca preferință. Aplicarea machetelor la tipărire urmează în etapa următoare.</p></div>
+    <div className="field"><label>Termen implicit de plată (zile)</label><input type="number" min="0" max="365" value={invoicePrefs.termen_plata_zile??0} onChange={e=>setInvoicePrefs((v:any)=>({...v,termen_plata_zile:Number(e.target.value)}))}/></div>
+   </div>
+   <div className="field" style={{marginTop:12}}><label>Text implicit în subsolul facturii</label><textarea rows={3} value={invoicePrefs.text_subsol||""} onChange={e=>setInvoicePrefs((v:any)=>({...v,text_subsol:e.target.value}))} placeholder="Text opțional afișat pe factură"/></div>
+   <p className="muted">Seria de facturare rămâne SE. CUI-ul și datele fiscale nu sunt modificate automat de alegerea modelului.</p>
+   <button className="btn" onClick={saveCompanySettings} disabled={settingsLoading||settingsSaving}>{settingsSaving?"Se salvează…":"Salvează setările"}</button>
+  </>}
+ </section>}
  {tab==="cashRegister"&&<section className="panel no-print" style={{padding:0,overflow:"hidden"}}><iframe title="Casa de marcat" src="/registru-jurnal.html#fiscal" onLoad={e=>{const frame=e.currentTarget;const doc=frame.contentDocument;if(!doc)return;doc.querySelector(".head")?.remove();doc.querySelector(".rjip-nav")?.remove();(doc.querySelector(".wrap") as HTMLElement | null)?.style.setProperty("padding","0");const resize=()=>{frame.style.height=Math.max(doc.documentElement.scrollHeight,doc.body.scrollHeight)+"px"};resize();new ResizeObserver(resize).observe(doc.body);}} style={{display:"block",width:"100%",height:"700px",border:0,background:"#f3f6fa"}}/></section>}
  {tab==="rjip"&&<section className="panel no-print" style={{padding:0,overflow:"hidden"}}><iframe title="Registru-jurnal" src="/registru-jurnal.html" onLoad={e=>{const frame=e.currentTarget;const doc=frame.contentDocument;if(!doc)return;const resize=()=>{frame.style.height=Math.max(doc.documentElement.scrollHeight,doc.body.scrollHeight)+"px"};resize();new ResizeObserver(resize).observe(doc.body);}} style={{display:"block",width:"100%",height:"1200px",border:0,background:"#f3f6fa"}}/></section>}
  {tab==="import"&&<>
