@@ -52,7 +52,7 @@ function buildInvoiceXml(invoice: any, buyerIsVatPayer: boolean) {
     return `<cac:InvoiceLine>
       <cbc:ID>${i + 1}</cbc:ID><cbc:InvoicedQuantity unitCode="${unit}">${qty}</cbc:InvoicedQuantity>
       <cbc:LineExtensionAmount currencyID="RON">${amount(lineNet)}</cbc:LineExtensionAmount>
-      <cac:Item><cbc:Name>${esc(legacyRo(l.denumire || l.descriere))}</cbc:Name><cbc:Description>${esc(l.denumire || l.descriere)}</cbc:Description><cac:ClassifiedTaxCategory><cbc:ID>O</cbc:ID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:ClassifiedTaxCategory></cac:Item>
+      <cac:Item><cbc:Name>${esc(legacyRo(l.denumire || l.descriere))}</cbc:Name><cbc:Description>${esc(l.denumire || l.descriere)}</cbc:Description><cac:ClassifiedTaxCategory><cbc:ID>O</cbc:ID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:ClassifiedTaxCategory></cac:Item>
       <cac:Price><cbc:PriceAmount currencyID="RON">${amount(price)}</cbc:PriceAmount><cbc:BaseQuantity unitCode="${unit}">1</cbc:BaseQuantity></cac:Price>
     </cac:InvoiceLine>`;
   });
