@@ -618,7 +618,7 @@ export default function Home(){
     <img src="/service-electric-logo.svg" alt="SERVICE ELECTRIC" style={{width:245,maxWidth:"40%",height:"auto"}}/>
    </div>
    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:28,marginBottom:22,borderTop:"1px solid #269bd0",paddingTop:14}}>
-    <div style={{gridColumn:"1 / -1",display:"flex",justifyContent:"space-between",alignItems:"center",background:"#36a6dc",color:"#fff",padding:"10px 14px",fontWeight:800,fontSize:16,marginBottom:0}}><span>TOTAL DE PLATĂ</span><span>{money(Number(current.total))}</span></div>
+    <div style={{gridColumn:"1 / -1",display:"flex",justifyContent:"space-between",alignItems:"center",background:"#36a6dc",color:"#fff",padding:"10px 14px",fontWeight:800,fontSize:16,marginBottom:0}}><span>TOTAL DE PLATĂ</span><span>{money(Number(p.total??oblioViewer.total??0))}</span></div>
     <section><div style={{border:"1px solid #222",padding:8,fontWeight:800,marginBottom:8}}>FURNIZOR</div><b>GĂLĂȚANU CEZAR ÎNTREPRINDERE INDIVIDUALĂ</b><div>Adresă: Mândrești (Vlădeni), jud. Botoșani</div><div>CUI: 43594993</div><div>Reg. comerțului: F2021000025079</div><div>Banca: Banca Transilvania</div><div>IBAN: RO56BTRLRONCRT0587888101</div><div>Telefon: 0733928730</div><div>E-mail: office@service-electric.ro</div></section>
     <section><div style={{border:"1px solid #222",padding:8,fontWeight:800,marginBottom:8}}>CLIENT</div><b>{c.name||oblioViewer.client_denumire||"—"}</b><div>Adresă: {[c.address,c.city,c.state,c.country].filter(Boolean).join(", ")||"—"}</div><div>CUI: {c.cif||oblioViewer.client_cui||"—"}</div>{c.rc&&c.rc!=="-/-/-"&&<div>Reg. comerțului: {c.rc}</div>}{c.email&&<div>E-mail: {c.email}</div>}{c.phone&&<div>Telefon: {c.phone}</div>}</section>
    </div>
