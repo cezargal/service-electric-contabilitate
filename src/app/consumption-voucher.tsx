@@ -57,12 +57,48 @@ export default function ConsumptionVoucher() {
     const h = header.data as Record<string, unknown>;
     const items = (rows.data || []) as Record<string, unknown>[];
     win.document.write(`<!doctype html><html lang="ro"><meta charset="utf-8"><title>Bon de consum ${esc(h.numar)}</title>
-      <style>@page{size:A4;margin:16mm}body{font:13px Arial,sans-serif;color:#111}header{display:flex;justify-content:space-between;border-bottom:2px solid #163b68;padding-bottom:14px}h1{font-size:23px;margin:0 0 8px}h2{font-size:15px;margin:22px 0 8px}.meta{line-height:1.7}.box{border:1px solid #777;padding:10px;margin-top:18px}table{width:100%;border-collapse:collapse;margin-top:15px}th,td{border:1px solid #888;padding:7px;text-align:left}th{background:#edf2f7}.num{text-align:right}.sign{display:flex;justify-content:space-between;margin-top:55px}.sign div{width:42%;border-top:1px solid #555;padding-top:8px}.note{margin-top:20px;white-space:pre-wrap}@media print{button{display:none}}</style>
-      <header><div><h1>BON DE CONSUM</h1><div>Nr. ${esc(h.numar)}</div></div><div class="meta"><b>SERVICE ELECTRIC</b><br>Data: ${esc(h.data_bon)}</div></header>
-      <div class="box"><b>Destinație / loc de consum:</b> ${esc(h.destinatie)}</div>
-      <table><thead><tr><th>Nr.</th><th>Produs</th><th>Cod</th><th>Cantitate</th><th>Preț unitar</th><th>Valoare</th></tr></thead><tbody>${items.map((item, i) => `<tr><td>${i + 1}</td><td>${esc(item.denumire)}</td><td>${esc(item.cod)}</td><td class="num">${esc(item.cantitate)} ${esc(item.unitate || "buc")}</td><td class="num">${money(Number(item.pret_unitar || 0))}</td><td class="num">${money(Number(item.valoare || Number(item.cantitate || 0) * Number(item.pret_unitar || 0)))}</td></tr>`).join("")}</tbody></table>
-      <h2 class="num">Total: ${money(Number(h.total || 0))}</h2><div class="note">${h.observatii ? "Observații: " + esc(h.observatii) : ""}</div>
-      <div class="sign"><div predat>Predat de: ${esc(h.predat_de || "________________")}</div><div>Primit de: ${esc(h.primit_de || "________________")}</div></div>
+      <style>
+      @page{size:A4 portrait;margin:12mm}
+      *{box-sizing:border-box}
+      body{font:11px Arial,Helvetica,sans-serif;color:#111;margin:0}
+      header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #173b63;padding:0 0 9px;margin-bottom:10px}
+      .company{font-size:11px;line-height:1.45}.company strong{font-size:14px;letter-spacing:.3px}
+      .doc{text-align:right}.doc h1{font-size:22px;margin:0 0 4px;letter-spacing:.5px}.doc div{line-height:1.5}
+      .identity{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:10px 0}
+      .field{border:1px solid #777;padding:7px 9px;min-height:44px;line-height:1.55}
+      .field b{display:block;font-size:10px;text-transform:uppercase;margin-bottom:2px;color:#333}
+      .field span{font-size:11px}
+      table{width:100%;border-collapse:collapse;margin-top:10px;table-layout:fixed}
+      th,td{border:1px solid #555;padding:6px 5px;text-align:left;vertical-align:middle}
+      th{background:#edf1f5;font-size:10px;text-align:center}
+      td{font-size:10.5px}
+      th:nth-child(1),td:nth-child(1){width:6%;text-align:center}
+      th:nth-child(2),td:nth-child(2){width:34%}
+      th:nth-child(3),td:nth-child(3){width:12%;text-align:center}
+      th:nth-child(4),td:nth-child(4){width:12%;text-align:center}
+      th:nth-child(5),td:nth-child(5){width:17%;text-align:right}
+      th:nth-child(6),td:nth-child(6){width:19%;text-align:right}
+      .total{display:flex;justify-content:flex-end;margin-top:9px;font-size:13px;font-weight:bold}
+      .note{border-top:1px solid #aaa;margin-top:12px;padding-top:7px;white-space:pre-wrap;line-height:1.45}
+      .sign{display:flex;justify-content:space-between;gap:28px;margin-top:42px}
+      .sign div{width:46%;border-top:1px solid #333;padding-top:6px;text-align:center;line-height:1.5}
+      .small{font-size:9px;color:#444}
+      @media print{button{display:none}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+      </style>
+      <header>
+       <div class="company"><strong>GĂLĂȚANU CEZAR Î.I.</strong><br>SERVICE ELECTRIC by Cezar Gălățanu<br>CUI: 43594993 · Reg. com.: F2021000025079<br>Mândrești (Vlădeni), jud. Botoșani<br>Tel. 0733 928 730 · office@service-electric.ro</div>
+       <div class="doc"><h1>BON DE CONSUM</h1><div><b>Nr. ${esc(h.numar)}</b></div><div>Data: ${esc(h.data_bon)}</div><div class="small">Document intern de gestiune</div></div>
+      </header>
+      <div class="identity">
+       <div class="field"><b>Gestiunea</b><span>Magazia SERVICE ELECTRIC</span></div>
+       <div class="field"><b>Destinație / lucrare</b><span>${esc(h.destinatie)}</span></div>
+      </div>
+      <div class="small">Materialele de mai jos se eliberează din gestiunea indicată pentru destinația menționată.</div>
+      <table><thead><tr><th>Nr. crt.</th><th>Denumirea produselor</th><th>Cod</th><th>U/M și cantitate</th><th>Preț unitar (lei)</th><th>Valoare (lei)</th></tr></thead><tbody>${items.map((item, i) => `<tr><td>${i + 1}</td><td>${esc(item.denumire)}</td><td>${esc(item.cod || "—")}</td><td>${esc(item.unitate || "buc")} · ${esc(item.cantitate)}</td><td>${money(Number(item.pret_unitar || 0))}</td><td>${money(Number(item.valoare || Number(item.cantitate || 0) * Number(item.pret_unitar || 0)))}</td></tr>`).join("")}</tbody></table>
+      <div class="total">TOTAL: ${money(Number(h.total || 0))}</div>
+      <div class="note">${h.observatii ? "<b>Observații:</b> " + esc(h.observatii) : ""}</div>
+      <div class="sign"><div><b>Predat de</b><br>${esc(h.predat_de || "Nume și semnătură")}</div><div><b>Primit de</b><br>${esc(h.primit_de || "Nume și semnătură")}</div></div>
+      <div class="small" style="margin-top:18px">Întocmit pentru evidența mișcării materialelor în gestiunea internă SERVICE ELECTRIC.</div>
       <script>window.onload=()=>window.print()<\/script></html>`);
     win.document.close();
   };
