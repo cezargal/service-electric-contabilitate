@@ -94,7 +94,7 @@ export default function Home(){
    const {data:bootstrap,error:bootstrapError}=await supabase.rpc("app_bootstrap");
    if(bootstrapError)throw bootstrapError;
    const normalize=(value:any)=>String(value||"").toUpperCase().replace(/^RO/,"").replace(/[^A-Z0-9]/g,"");
-   const known=(bootstrap?.clients||[]).find((item:any)=>normalize(item.cui)===normalize(clientCui));
+   const known=clientCui?(bootstrap?.clients||[]).find((item:any)=>normalize(item.cui)===normalize(clientCui)):undefined;
    const name=known?.denumire||fisa.client_nume||sourceClient.name||ticket.nume||"Client";
    const billAddress=known?.adresa||ticket.adresa||"";
    const clientEmail=known?.email||sourceClient.email||ticket.email||"";
