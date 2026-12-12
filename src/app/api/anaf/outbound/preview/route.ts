@@ -93,7 +93,6 @@ function buildInvoiceXml(invoice: any, buyerIsVatPayer: boolean) {
   <cac:AccountingSupplierParty><cac:Party>
     <cac:PartyIdentification><cbc:ID>43594993</cbc:ID></cac:PartyIdentification>
     <cac:PostalAddress><cbc:StreetName>G MINDRESTI</cbc:StreetName><cbc:CityName>SAT MANDRESTI COM. VLADENI</cbc:CityName><cbc:CountrySubentity>RO-BT</cbc:CountrySubentity><cac:Country><cbc:IdentificationCode>RO</cbc:IdentificationCode></cac:Country></cac:PostalAddress>
-    <cac:PartyTaxScheme><cbc:CompanyID>43594993</cbc:CompanyID><cac:TaxScheme/></cac:PartyTaxScheme>
     <cac:PartyLegalEntity><cbc:RegistrationName>GĂLĂȚANU CEZAR ÎNTREPRINDERE INDIVIDUALĂ</cbc:RegistrationName><cbc:CompanyID>F2021000025079</cbc:CompanyID></cac:PartyLegalEntity>
     <cac:Contact><cbc:Telephone>0733928730</cbc:Telephone><cbc:ElectronicMail>office@service-electric.ro</cbc:ElectronicMail></cac:Contact>
   </cac:Party></cac:AccountingSupplierParty>
