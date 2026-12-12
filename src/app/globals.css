@@ -98,3 +98,36 @@ body{background:var(--invoice-bg);color:#172b45}
  .tabs .nav-group-title{padding:4px 8px 2px;font-size:9px}
  .tabs .nav-group .tab{flex:0 0 auto}
 }
+
+
+/* Stronger visual hierarchy for the main application menu */
+.nav-group{gap:5px;padding:0 0 15px;margin:0 0 9px;border-bottom:1px solid #e4eaf2}
+.nav-group-title{
+ display:flex;align-items:center;gap:9px;
+ margin:0 2px 5px;padding:9px 10px;
+ color:#173b67;background:linear-gradient(100deg,#eaf1fa 0%,#f5f8fc 100%);
+ border:1px solid #dce7f4;border-radius:8px;
+ font-size:10px;font-weight:850;letter-spacing:.11em;
+}
+.nav-group-title::before{content:"";display:block;width:4px;height:15px;flex:0 0 4px;border-radius:4px;background:#e6ad28}
+@media screen and (min-width:1000px){
+ .shell:has(> header.top) > .tabs{padding:20px 13px}
+ .shell:has(> header.top) > .tabs .nav-group{padding-left:0;padding-right:0}
+ .shell:has(> header.top) > .tabs .tab{
+  min-height:40px;padding:10px 12px 10px 15px;
+  font-size:13px;font-weight:650;letter-spacing:.005em;
+  border-left:3px solid transparent;border-radius:8px;
+  transition:background .15s ease,border-color .15s ease,color .15s ease,transform .15s ease;
+ }
+ .shell:has(> header.top) > .tabs .tab:hover{transform:translateX(2px);background:#f0f5fb}
+ .shell:has(> header.top) > .tabs .tab.active{
+  color:#123e70;background:#e8f0fa;border-color:#d5e3f3;
+  border-left-color:#e4ad27;font-weight:800;
+ }
+}
+@media screen and (max-width:999px){
+ .tabs .nav-group{padding:0 9px 0 0;margin:0 2px 0 0;border-right:1px solid #e4eaf2}
+ .tabs .nav-group-title{margin:0 0 4px;padding:7px 8px;font-size:9px;border-radius:7px}
+ .tabs .nav-group-title::before{height:12px}
+ .tabs .nav-group .tab{font-weight:650}
+}
