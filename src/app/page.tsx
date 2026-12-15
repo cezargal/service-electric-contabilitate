@@ -946,9 +946,9 @@ body *{visibility:hidden!important}
        <td style={{border:"1px solid #ccc",whiteSpace:"nowrap"}}>{x.unitate}</td>
        <td style={{border:"1px solid #ccc",whiteSpace:"nowrap"}}>{Number(x.cantitate||0).toLocaleString("ro-RO")}</td>
        <td style={{border:"1px solid #ccc",whiteSpace:"nowrap"}}>{money(Number(x.pret_unitar||0))}</td>
-       <td style={{border:"1px solid #ccc",borderRight:"1px solid #ccc",whiteSpace:"nowrap"}}>{money(net)}</td>
+       <td style={{border:"1px solid #ccc",borderRight:"1px solid #222",whiteSpace:"nowrap"}}>{money(net)}</td>
       </tr>
-    })}{(current.regularizari_avans||[]).map((a:any,i:number)=><tr key={"avans-"+(a.id||a.factura_avans_id||i)}><td style={{border:"1px solid #ccc",padding:"7px 3px",textAlign:"left"}}>{(current.items||[]).length+i+1}</td><td style={{border:"1px solid #ccc",padding:7}}><b>Regularizare avans conform facturii {a.serie} {a.numar}</b></td><td style={{border:"1px solid #ccc"}}>—</td><td style={{border:"1px solid #ccc"}}>1</td><td style={{border:"1px solid #ccc",whiteSpace:"nowrap"}}>-{money(Number(a.suma||0))}</td><td style={{border:"1px solid #ccc",whiteSpace:"nowrap"}}>-{money(Number(a.suma||0))}</td></tr>)}</tbody>
+    })}{(current.regularizari_avans||[]).map((a:any,i:number)=><tr key={"avans-"+(a.id||a.factura_avans_id||i)}><td style={{border:"1px solid #ccc",padding:"7px 3px",textAlign:"left"}}>{(current.items||[]).length+i+1}</td><td style={{border:"1px solid #ccc",padding:7}}><b>Regularizare avans conform facturii {a.serie} {a.numar}</b></td><td style={{border:"1px solid #ccc"}}>—</td><td style={{border:"1px solid #ccc"}}>1</td><td style={{border:"1px solid #ccc",whiteSpace:"nowrap"}}>-{money(Number(a.suma||0))}</td><td style={{border:"1px solid #ccc",borderRight:"1px solid #222",whiteSpace:"nowrap"}}>-{money(Number(a.suma||0))}</td></tr>)}</tbody>
    </table>
    <div style={{display:"flex",justifyContent:"flex-end",marginTop:18}}>
     <div style={{minWidth:270,lineHeight:1.8}}>
