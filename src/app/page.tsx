@@ -935,7 +935,7 @@ body *{visibility:hidden!important}
      <th style={{border:"1px solid #222",color:"#111",whiteSpace:"nowrap"}}>UM</th>
      <th style={{border:"1px solid #222",color:"#111",whiteSpace:"nowrap"}}>Cantitate</th>
      <th style={{border:"1px solid #222",color:"#111",whiteSpace:"nowrap"}}>Preț unitar</th>
-     <th style={{border:"1px solid #222",color:"#111",whiteSpace:"nowrap"}} style={{borderRight:"2px solid #222",color:"#111",whiteSpace:"nowrap"}}>Valoare</th>
+     <th style={{border:"1px solid #222",borderRight:"2px solid #222",color:"#111",whiteSpace:"nowrap"}}>Valoare</th>
 
     </tr></thead>
     <tbody>{(current.items||[]).map((x:any,i:number)=>{
