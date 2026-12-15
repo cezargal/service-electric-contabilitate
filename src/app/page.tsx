@@ -611,7 +611,7 @@ export default function Home(){
     <div><div style={{fontWeight:800,borderBottom:"2px solid #36a6dc",paddingBottom:7,marginBottom:9,color:"#555"}}>FURNIZOR</div><div style={{fontWeight:700,fontSize:15}}>{archiveInvoice.invoice?.supplier_name||archiveInvoice.doc?.supplier_name||"Furnizor neidentificat"}</div><div>CUI: {archiveInvoice.invoice?.supplier_cif||archiveInvoice.doc?.sender_cif||"—"}</div>{archiveInvoice.invoice?.supplier_reg_com&&<div>Reg. com.: {archiveInvoice.invoice.supplier_reg_com}</div>}{archiveInvoice.invoice?.supplier_address&&<div>Adresa: {archiveInvoice.invoice.supplier_address}</div>}{archiveInvoice.invoice?.supplier_phone&&<div>Tel.: {archiveInvoice.invoice.supplier_phone}</div>}{archiveInvoice.invoice?.supplier_email&&<div>Email: {archiveInvoice.invoice.supplier_email}</div>}</div>
     <div><div style={{fontWeight:800,borderBottom:"2px solid #36a6dc",paddingBottom:7,marginBottom:9,color:"#555"}}>CLIENT</div><div style={{fontWeight:700,fontSize:15}}>{archiveInvoice.invoice?.customer_name||"GĂLĂȚANU CEZAR ÎNTREPRINDERE INDIVIDUALĂ"}</div><div>CUI: {archiveInvoice.invoice?.customer_cif||"43594993"}</div>{archiveInvoice.invoice?.customer_reg_com&&<div>Reg. com.: {archiveInvoice.invoice.customer_reg_com}</div>}{archiveInvoice.invoice?.customer_address&&<div>Adresa: {archiveInvoice.invoice.customer_address}</div>}{archiveInvoice.invoice?.customer_phone&&<div>Tel.: {archiveInvoice.invoice.customer_phone}</div>}{archiveInvoice.invoice?.customer_email&&<div>Email: {archiveInvoice.invoice.customer_email}</div>}</div>
    </div>
-   <table className="invoice-items-table" style={{marginTop:8,border:"1px solid #222",outline:"1px solid #222",outlineOffset:"-1px",tableLayout:"fixed",width:"100%",maxWidth:"100%",boxSizing:"border-box",borderSpacing:0,borderCollapse:"collapse"}}>
+   <table className="invoice-items-table" style={{marginTop:8,border:"1px solid #222",tableLayout:"fixed",width:"100%",borderCollapse:"collapse"}}>
     <colgroup><col style={{width:"5%"}}/><col style={{width:"39%"}}/><col style={{width:"7%"}}/><col style={{width:"9%"}}/><col style={{width:"15%"}}/><col style={{width:"15%"}}/><col style={{width:"10%"}}/></colgroup>
     <thead><tr>{["Nr. crt.","Denumirea produselor sau a serviciilor","UM","Cantitate","Preț unitar","Valoare","TVA"].map((x,i)=><th key={x} style={{border:"1px solid #222",color:"#111",padding:"7px 4px",textAlign:i===0?"center":i<2?"left":"right",fontSize:9,whiteSpace:"nowrap"}}>{x}</th>)}</tr></thead>
     <tbody>{(archiveInvoice.invoice?.lines||[]).map((line:any,i:number)=><tr key={i}><td style={{border:"1px solid #ccc",padding:"7px 3px",textAlign:"left"}}>{i+1}</td><td style={{border:"1px solid #ccc",padding:"7px"}}>{line.description||"—"}</td><td style={{border:"1px solid #ccc",padding:"7px"}}>{line.unit||"—"}</td><td style={{border:"1px solid #ccc",padding:"7px",textAlign:"right"}}>{line.quantity||"—"}</td><td style={{border:"1px solid #ccc",padding:"7px",textAlign:"right"}}>{line.unit_price?(line.unit_price+" "+(archiveInvoice.invoice?.currency||"RON")):"—"}</td><td style={{border:"1px solid #ccc",padding:"7px",textAlign:"right"}}>{line.line_total?(line.line_total+" "+(archiveInvoice.invoice?.currency||"RON")):"—"}</td><td style={{border:"1px solid #ccc",padding:"7px",textAlign:"right"}}>{line.tax_amount?(line.tax_amount+" "+(archiveInvoice.invoice?.currency||"RON")):line.tax_percent?(line.tax_percent+"%"):"—"}</td></tr>)}</tbody>
@@ -927,7 +927,7 @@ body *{visibility:hidden!important}
      </div>
     </section>
    </div>
-   <table className="invoice-items-table" style={{marginTop:8,border:"1px solid #222",tableLayout:"fixed",width:"100%",borderCollapse:"collapse"}}>
+   <table className="invoice-items-table" style={{marginTop:8,width:"100%",maxWidth:"100%",tableLayout:"fixed",boxSizing:"border-box",borderCollapse:"separate",borderSpacing:0,borderTop:"1px solid #222",borderLeft:"1px solid #222",borderBottom:"1px solid #222",borderRight:"2px solid #222"}}>
     <colgroup><col style={{width:"7%"}}/><col style={{width:"49%"}}/><col style={{width:"7%"}}/><col style={{width:"9%"}}/><col style={{width:"14%"}}/><col style={{width:"14%"}}/></colgroup>
     <thead><tr>
      <th style={{border:"1px solid #222",color:"#111",padding:"7px 4px",textAlign:"center",whiteSpace:"nowrap",fontSize:9,lineHeight:1.1}}>Nr. crt.</th>
@@ -935,7 +935,7 @@ body *{visibility:hidden!important}
      <th style={{border:"1px solid #222",color:"#111",whiteSpace:"nowrap"}}>UM</th>
      <th style={{border:"1px solid #222",color:"#111",whiteSpace:"nowrap"}}>Cantitate</th>
      <th style={{border:"1px solid #222",color:"#111",whiteSpace:"nowrap"}}>Preț unitar</th>
-     <th style={{border:"1px solid #222",color:"#111",whiteSpace:"nowrap"}}>Valoare</th>
+     <th style={{border:"1px solid #222",color:"#111",whiteSpace:"nowrap"}} style={{borderRight:"2px solid #222",color:"#111",whiteSpace:"nowrap"}}>Valoare</th>
 
     </tr></thead>
     <tbody>{(current.items||[]).map((x:any,i:number)=>{
@@ -946,7 +946,7 @@ body *{visibility:hidden!important}
        <td style={{border:"1px solid #ccc",whiteSpace:"nowrap"}}>{x.unitate}</td>
        <td style={{border:"1px solid #ccc",whiteSpace:"nowrap"}}>{Number(x.cantitate||0).toLocaleString("ro-RO")}</td>
        <td style={{border:"1px solid #ccc",whiteSpace:"nowrap"}}>{money(Number(x.pret_unitar||0))}</td>
-       <td style={{border:"1px solid #ccc",whiteSpace:"nowrap"}}>{money(net)}</td>
+       <td style={{border:"1px solid #ccc",borderRight:"2px solid #222",whiteSpace:"nowrap"}}>{money(net)}</td>
       </tr>
     })}{(current.regularizari_avans||[]).map((a:any,i:number)=><tr key={"avans-"+(a.id||a.factura_avans_id||i)}><td style={{border:"1px solid #ccc",padding:"7px 3px",textAlign:"left"}}>{(current.items||[]).length+i+1}</td><td style={{border:"1px solid #ccc",padding:7}}><b>Regularizare avans conform facturii {a.serie} {a.numar}</b></td><td style={{border:"1px solid #ccc"}}>—</td><td style={{border:"1px solid #ccc"}}>1</td><td style={{border:"1px solid #ccc",whiteSpace:"nowrap"}}>-{money(Number(a.suma||0))}</td><td style={{border:"1px solid #ccc",whiteSpace:"nowrap"}}>-{money(Number(a.suma||0))}</td></tr>)}</tbody>
    </table>
