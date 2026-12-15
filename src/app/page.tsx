@@ -927,7 +927,7 @@ body *{visibility:hidden!important}
      </div>
     </section>
    </div>
-   <table className="invoice-items-table" style={{marginTop:8,width:"100%",maxWidth:"100%",tableLayout:"fixed",boxSizing:"border-box",border:"1px solid #222",borderCollapse:"collapse"}}>
+   <div className="invoice-table-frame" style={{width:"100%",maxWidth:"100%",boxSizing:"border-box",borderRight:"1px solid #222",overflow:"hidden"}}><table className="invoice-items-table" style={{marginTop:8,width:"100%",maxWidth:"100%",tableLayout:"fixed",boxSizing:"border-box",border:"1px solid #222",borderRight:0,borderCollapse:"collapse"}}>
     <colgroup><col style={{width:"7%"}}/><col style={{width:"49%"}}/><col style={{width:"7%"}}/><col style={{width:"9%"}}/><col style={{width:"14%"}}/><col style={{width:"14%"}}/></colgroup>
     <thead><tr>
      <th style={{border:"1px solid #222",color:"#111",padding:"7px 4px",textAlign:"center",whiteSpace:"nowrap",fontSize:9,lineHeight:1.1}}>Nr. crt.</th>
@@ -935,7 +935,7 @@ body *{visibility:hidden!important}
      <th style={{border:"1px solid #222",color:"#111",whiteSpace:"nowrap"}}>UM</th>
      <th style={{border:"1px solid #222",color:"#111",whiteSpace:"nowrap"}}>Cantitate</th>
      <th style={{border:"1px solid #222",color:"#111",whiteSpace:"nowrap"}}>Preț unitar</th>
-     <th style={{border:"1px solid #222",borderRight:"1px solid #222",color:"#111",whiteSpace:"nowrap"}}>Valoare</th>
+     <th style={{border:"1px solid #222",color:"#111",whiteSpace:"nowrap"}}>Valoare</th>
 
     </tr></thead>
     <tbody>{(current.items||[]).map((x:any,i:number)=>{
@@ -946,10 +946,10 @@ body *{visibility:hidden!important}
        <td style={{border:"1px solid #ccc",whiteSpace:"nowrap"}}>{x.unitate}</td>
        <td style={{border:"1px solid #ccc",whiteSpace:"nowrap"}}>{Number(x.cantitate||0).toLocaleString("ro-RO")}</td>
        <td style={{border:"1px solid #ccc",whiteSpace:"nowrap"}}>{money(Number(x.pret_unitar||0))}</td>
-       <td style={{border:"1px solid #ccc",borderRight:"1px solid #222",whiteSpace:"nowrap"}}>{money(net)}</td>
+       <td style={{border:"1px solid #ccc",whiteSpace:"nowrap"}}>{money(net)}</td>
       </tr>
     })}{(current.regularizari_avans||[]).map((a:any,i:number)=><tr key={"avans-"+(a.id||a.factura_avans_id||i)}><td style={{border:"1px solid #ccc",padding:"7px 3px",textAlign:"left"}}>{(current.items||[]).length+i+1}</td><td style={{border:"1px solid #ccc",padding:7}}><b>Regularizare avans conform facturii {a.serie} {a.numar}</b></td><td style={{border:"1px solid #ccc"}}>—</td><td style={{border:"1px solid #ccc"}}>1</td><td style={{border:"1px solid #ccc",whiteSpace:"nowrap"}}>-{money(Number(a.suma||0))}</td><td style={{border:"1px solid #ccc",borderRight:"1px solid #222",whiteSpace:"nowrap"}}>-{money(Number(a.suma||0))}</td></tr>)}</tbody>
-   </table>
+   </table></div>
    <div style={{display:"flex",justifyContent:"flex-end",marginTop:18}}>
     <div style={{minWidth:270,lineHeight:1.8}}>
      <div style={{display:"flex",justifyContent:"space-between",gap:20}}><span>Valoare produse și servicii</span><b>{money(Number(current.total_brut??current.total_fara_tva??current.total??0))}</b></div>{Number(current.total_avans_regularizat||0)>0&&<div style={{display:"flex",justifyContent:"space-between",gap:20}}><span>Avans regularizat</span><b>-{money(Number(current.total_avans_regularizat))}</b></div>}
