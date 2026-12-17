@@ -276,16 +276,19 @@ export default function Home(){
  async function verifyMfaCode(e:any){e.preventDefault();if(!mfaFactorId){setMfaError("Pornește mai întâi configurarea aplicației de autentificare.");return}const code=mfaCode.trim();if(!/\d{6}$/.test(code)){setMfaError("Introdu codul de 6 cifre din aplicația de autentificare.");return}setMfaBusy(true);setMfaError("");try{const {data:challenge,error:challengeError}=await supabase.auth.mfa.challenge({factorId:mfaFactorId});if(challengeError)throw challengeError;const {error:verifyError}=await supabase.auth.mfa.verify({factorId:mfaFactorId,challengeId:challenge.id,code});if(verifyError)throw verifyError;const {data:assurance,error:assuranceError}=await supabase.auth.mfa.getAuthenticatorAssuranceLevel();if(assuranceError)throw assuranceError;if(assurance?.currentLevel!=="aal2")throw new Error("Codul a fost acceptat, dar sesiunea nu a trecut la nivelul securizat. Reîncearcă.");setMfaCode("");setMfaState("ready")}catch(e:any){setMfaError(e?.message||"Codul nu a putut fi verificat. Încearcă din nou.")}finally{setMfaBusy(false)}}
  async function signIn(e:any){e.preventDefault();setError("");const {error}=await supabase.auth.signInWithPassword({email:loginEmail,password:loginPass});if(error)setError(error.message)}
  async function signOut(){await supabase.auth.signOut();setSession(null)}
- async function lookupAnaf(){const clean=cui.replace(/^RO/i,"").replace(/\D/g,"");if(!clean)return;setAnafLoading(true);setAnafMessage("");try{const r=await fetch("/api/anaf/cui",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({cui:clean})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Interogarea ANAF a eșuat.");setClientName(d.denumire||clientName);setReg(d.nrRegCom||reg);setAddress(d.adresa||address);setCui(d.cui||clean);setClientId("");setAnafMessage("Date preluate din ANAF. Verifică informațiile înainte de emitere.");}catch(e:any){setAnafMessage(e.message||"Nu am putut prelua datele.");}finally{setAnafLoading(false)}}
+ async function lookupAnaf(){const entered=String(cui||"").trim();const hasRoPrefix=/^RO/i.test(entered);const clean=entered.replace(/^RO/i,"").replace(/\D/g,"");if(!clean)return;setAnafLoading(true);setAnafMessage("");try{const r=await fetch("/api/anaf/cui",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({cui:clean})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Interogarea ANAF a eșuat.");setClientName(d.denumire||clientName);setReg(d.nrRegCom||reg);setAddress(d.adresa||address);const returnedCui=String(d.cui||clean).replace(/^RO/i,"").replace(/\D/g,"");setCui((hasRoPrefix?"RO":"")+returnedCui);setClientId("");setAnafMessage("Date preluate din ANAF. Prefixul RO a fost păstrat dacă a fost introdus.");}catch(e:any){setAnafMessage(e.message||"Nu am putut prelua datele.");}finally{setAnafLoading(false)}}
  function pickClient(id:string){setClientId(id);setSelectedAdvanceIds([]);const c=clients.find(x=>x.id===id);if(c){setClientName(c.denumire);setCui(c.cui||"");setReg(c.nr_reg_com||"");setAddress(c.adresa||"");setEmail(c.email||"");setPhone(c.telefon||"")}else{setClientName("");setCui("");setReg("");setAddress("");setEmail("");setPhone("")}}
  async function lookupSavedClientCui(){
-  const clean=String(newClient.cui||"").replace(/^RO/i,"").replace(/\D/g,"");
+  const entered=String(newClient.cui||"").trim();
+  const hasRoPrefix=/^RO/i.test(entered);
+  const clean=entered.replace(/^RO/i,"").replace(/\D/g,"");
   if(!clean)return;
   setClientAnafLoading(true);setClientAnafMessage("");
   try{
    const response=await fetch("/api/anaf/cui",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({cui:clean})});
    const data=await response.json();if(!response.ok)throw new Error(data.error||"Interogarea ANAF a eșuat.");
-   setNewClient(old=>({...old,cui:data.cui||clean,denumire:data.denumire||old.denumire,nr_reg_com:data.nrRegCom||old.nr_reg_com,adresa:data.adresa||old.adresa}));
+   const returnedCui=String(data.cui||clean).replace(/^RO/i,"").replace(/\D/g,"");
+   setNewClient(old=>({...old,cui:(hasRoPrefix?"RO":"")+returnedCui,denumire:data.denumire||old.denumire,nr_reg_com:data.nrRegCom||old.nr_reg_com,adresa:data.adresa||old.adresa}));
    setClientAnafMessage("Date preluate din ANAF. Verifică și salvează clientul.");
   }catch(e:any){setClientAnafMessage(e.message||"Nu am putut prelua datele din ANAF.");}
   finally{setClientAnafLoading(false)}
