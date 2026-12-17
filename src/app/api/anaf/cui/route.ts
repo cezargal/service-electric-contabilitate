@@ -15,7 +15,9 @@ export async function POST(request: NextRequest) {
     const company = data?.found?.[0];
     if (!company) return NextResponse.json({ error: "CUI negăsit în registrul ANAF." }, { status: 404 });
     const g = company.date_generale ?? {};
-    return NextResponse.json({ cui: String(g.cui ?? cui), denumire: g.denumire ?? "", nrRegCom: g.nrRegCom ?? "", adresa: g.adresa ?? "", codCAEN: g.cod_CAEN ?? "" });
+    const tva = company.inregistrare_scop_Tva ?? {};
+    const areCodTva = Boolean(tva.scpTVA) && !tva.data_sfarsit_ScpTVA;
+    return NextResponse.json({ cui: String(g.cui ?? cui), areCodTva, denumire: g.denumire ?? "", nrRegCom: g.nrRegCom ?? "", adresa: g.adresa ?? "", codCAEN: g.cod_CAEN ?? "" });
   } catch {
     return NextResponse.json({ error: "Nu am putut interoga ANAF." }, { status: 500 });
   }
