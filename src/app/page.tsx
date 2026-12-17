@@ -117,7 +117,7 @@ export default function Home(){
     if(!name||qty<=0||price<0)throw new Error("Poziția "+(index+1)+" are date invalide.");
     const rate=Number(line.cota_tva||0);let vatIndex=5;
     if(rate>0){const key=Object.keys(vatRates).find(k=>Math.abs(Number(vatRates[k])-rate)<0.001);if(!key||!["A","B","C","D"].includes(key))throw new Error("Cota TVA "+rate+"% nu corespunde grupelor configurate în casa de marcat.");vatIndex=["A","B","C","D"].indexOf(key)+1}
-    calculated+=Math.round(qty*price/1000);commands.push("S^"+name+"^"+price+"^"+qty+"^"+String(line.unitate||"buc").replace(/\^/g,"").slice(0,6)+"^"+vatIndex+"^1");
+    calculated+=Math.round(qty*price/1000);commands.push("S^"+name+"^"+price+"^"+qty+"^"+"x"+"^"+vatIndex+"^1");
    }
    if(calculated!==totalCents)throw new Error("Totalul pozițiilor nu s-a calculat corect.");
    const method=fiscalPaymentMethod==="card"?"2":"1";commands.push("P^"+method+"^"+totalCents);
