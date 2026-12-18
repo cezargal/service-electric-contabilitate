@@ -75,8 +75,15 @@ function buildInvoiceXml(invoice: any, buyerIsVatPayer: boolean) {
   const buyerName = String(invoice.client_denumire || "").trim();
   if (!buyerName) throw new Error("Lipsește denumirea beneficiarului.");
   if (!address) throw new Error("Lipsește adresa beneficiarului; completeaz-o înainte de generarea XML.");
-  const cityMatch = address.match(/(?:MUN(?:ICIPIUL)?|ORAȘ|ORAS|COM(?:UNA)?)\.?\s*([^,]+)/i);
-  const buyerCity = cityMatch?.[1]?.trim() || (address.length < 45 ? address : "");
+  const cityMatch = address.match(/(?:MUN(?:ICIPIUL)?|ORAȘ|ORAS|COM(?:UNA)?)\\.?\\s*([^,]+)/i);
+  const addressParts = address.split(",").map((part: string) => part.trim()).filter(Boolean);
+  const normalizeLocation = (value: string) => value.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/^(JUD(?:ETUL)?|MUN(?:ICIPIUL)?|ORAS|COMUNA)\\.?\\s*/i, "").trim().toUpperCase();
+  const lastPart = addressParts[addressParts.length - 1] || "";
+  const previousPart = addressParts[addressParts.length - 2] || "";
+  const repeatedCityCounty = addressParts.length >= 2 && normalizeLocation(lastPart) === normalizeLocation(previousPart) ? lastPart : "";
+  const countyNames = new Set(["BOTOSANI","SUCEAVA","IASI","NEAMT","BACAU","VASLUI","GALATI","VRANCEA","CLUJ","TIMIS","ARAD","BIHOR","BRASOV","SIBIU","MARAMURES","ARGES","PRAHOVA","ILFOV","CONSTANTA","DOLJ","GORJ","OLT","VALCEA","ALBA","MURES","HARGHITA","COVASNA","BISTRITA-NASAUD","SALAJ","SATU MARE","BOTOSANI"]);
+  const inferredFromCountyTail = countyNames.has(normalizeLocation(lastPart)) ? previousPart : "";
+  const buyerCity = cityMatch?.[1]?.trim() || repeatedCityCounty || inferredFromCountyTail || (address.length < 45 ? address : "");
   if (!buyerCity) throw new Error("Nu am putut identifica localitatea beneficiarului din adresă. Completează adresa cu municipiul / orașul / comuna.");
   // OUG 120/2021, art. 10^1 alin. (3): for a B2C buyer who does not provide a tax identifier, use 13 zeroes instead of the buyer identifier in RO e-Factura.
   const buyerIdentifier = isB2C ? "0000000000000" : buyerCui;
