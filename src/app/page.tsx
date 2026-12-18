@@ -819,6 +819,7 @@ body *{visibility:hidden!important}
 #invoice-preview-print>div:nth-child(2)>section>div:nth-child(2){font-size:9.5pt!important;line-height:1.4!important}
 #invoice-preview-print .invoice-items-table{width:100%!important;table-layout:fixed!important;border-collapse:collapse!important;margin:0!important}
 #invoice-preview-print .invoice-items-table th,#invoice-preview-print .invoice-items-table td{font-size:9.5pt!important;line-height:1.35!important;padding:2.6mm 1.8mm!important;vertical-align:middle!important;overflow-wrap:break-word!important;word-break:normal!important}
+#invoice-preview-print .invoice-items-table tbody td{border:1px solid #222!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
 #invoice-preview-print .invoice-items-table th:nth-child(1),#invoice-preview-print .invoice-items-table td:nth-child(1){white-space:nowrap!important;text-align:center!important}
 #invoice-preview-print .invoice-items-table th:nth-child(2),#invoice-preview-print .invoice-items-table td:nth-child(2){padding-left:3mm!important;padding-right:3mm!important;text-align:left!important}
 #invoice-preview-print .invoice-items-table th:nth-child(3),#invoice-preview-print .invoice-items-table td:nth-child(3){text-align:center!important;white-space:nowrap!important}
@@ -962,14 +963,14 @@ body *{visibility:hidden!important}
     <tbody>{(current.items||[]).map((x:any,i:number)=>{
       const net=Number(x.valoare_totala??(Number(x.cantitate||0)*Number(x.pret_unitar||0)));
       return <tr key={x.id||i}>
-       <td style={{border:"1px solid #ccc",padding:"7px 3px",textAlign:"left",whiteSpace:"nowrap"}}>{i+1}</td>
-       <td style={{border:"1px solid #ccc"}}><b>{x.denumire||x.descriere}</b>{x.descriere&&x.denumire&&<div style={{whiteSpace:"pre-line",marginTop:4,fontSize:11}}>{x.descriere}</div>}</td>
-       <td style={{border:"1px solid #ccc",whiteSpace:"nowrap"}}>{x.unitate}</td>
-       <td style={{border:"1px solid #ccc",whiteSpace:"nowrap"}}>{Number(x.cantitate||0).toLocaleString("ro-RO")}</td>
-       <td style={{border:"1px solid #ccc",whiteSpace:"nowrap"}}>{money(Number(x.pret_unitar||0))}</td>
-       <td style={{border:"1px solid #ccc",whiteSpace:"nowrap"}}>{money(net)}</td>
+       <td style={{border:"1px solid #222",padding:"7px 3px",textAlign:"left",whiteSpace:"nowrap"}}>{i+1}</td>
+       <td style={{border:"1px solid #222"}}><b>{x.denumire||x.descriere}</b>{x.descriere&&x.denumire&&<div style={{whiteSpace:"pre-line",marginTop:4,fontSize:11}}>{x.descriere}</div>}</td>
+       <td style={{border:"1px solid #222",whiteSpace:"nowrap"}}>{x.unitate}</td>
+       <td style={{border:"1px solid #222",whiteSpace:"nowrap"}}>{Number(x.cantitate||0).toLocaleString("ro-RO")}</td>
+       <td style={{border:"1px solid #222",whiteSpace:"nowrap"}}>{money(Number(x.pret_unitar||0))}</td>
+       <td style={{border:"1px solid #222",whiteSpace:"nowrap"}}>{money(net)}</td>
       </tr>
-    })}{(current.regularizari_avans||[]).map((a:any,i:number)=><tr key={"avans-"+(a.id||a.factura_avans_id||i)}><td style={{border:"1px solid #ccc",padding:"7px 3px",textAlign:"left"}}>{(current.items||[]).length+i+1}</td><td style={{border:"1px solid #ccc",padding:7}}><b>Regularizare avans conform facturii {a.serie} {a.numar}</b></td><td style={{border:"1px solid #ccc"}}>—</td><td style={{border:"1px solid #ccc"}}>1</td><td style={{border:"1px solid #ccc",whiteSpace:"nowrap"}}>-{money(Number(a.suma||0))}</td><td style={{border:"1px solid #ccc",borderRight:"1px solid #222",whiteSpace:"nowrap"}}>-{money(Number(a.suma||0))}</td></tr>)}</tbody>
+    })}{(current.regularizari_avans||[]).map((a:any,i:number)=><tr key={"avans-"+(a.id||a.factura_avans_id||i)}><td style={{border:"1px solid #222",padding:"7px 3px",textAlign:"left"}}>{(current.items||[]).length+i+1}</td><td style={{border:"1px solid #222",padding:7}}><b>Regularizare avans conform facturii {a.serie} {a.numar}</b></td><td style={{border:"1px solid #222"}}>—</td><td style={{border:"1px solid #222"}}>1</td><td style={{border:"1px solid #222",whiteSpace:"nowrap"}}>-{money(Number(a.suma||0))}</td><td style={{border:"1px solid #222",borderRight:"1px solid #222",whiteSpace:"nowrap"}}>-{money(Number(a.suma||0))}</td></tr>)}</tbody>
    </table></div>
    <div style={{display:"flex",justifyContent:"flex-end",marginTop:18}}>
     <div style={{minWidth:270,lineHeight:1.8}}>
