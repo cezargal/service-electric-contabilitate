@@ -75,7 +75,7 @@ export default function Home(){
  useEffect(()=>{if(session&&mfaState==="ready"&&tab==="invoices")loadOblioHistory()},[session,mfaState,tab]);
  useEffect(()=>{if(session&&mfaState==="ready"&&tab==="archive")loadAnafArchive()},[session,mfaState,tab]);
  useEffect(()=>{if(session&&mfaState==="ready"&&tab==="settings")loadCompanySettings()},[session,mfaState,tab]);
- useEffect(()=>{if(session&&mfaState==="ready"&&tab==="fiscal"){loadFiscalCatalog();loadFiscalHistory()}},[session,mfaState,tab]);
+ useEffect(()=>{if(session&&mfaState==="ready"&&(tab==="new"||tab==="fiscal")){loadFiscalCatalog();if(tab==="fiscal")loadFiscalHistory()}},[session,mfaState,tab]);
  useEffect(()=>{
   if(!supplierPreview)return;
   const previousOverflow=document.body.style.overflow;
