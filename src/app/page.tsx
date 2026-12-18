@@ -21,7 +21,7 @@ export default function Home(){
  const [session,setSession]=useState<any>(null),[loading,setLoading]=useState(true),[tab,setTab]=useState("new"),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const [mfaState,setMfaState]=useState<"checking"|"setup"|"challenge"|"ready"|"error">("checking"),[mfaFactorId,setMfaFactorId]=useState(""),[mfaQr,setMfaQr]=useState(""),[mfaSecret,setMfaSecret]=useState(""),[mfaCode,setMfaCode]=useState(""),[mfaBusy,setMfaBusy]=useState(false),[mfaError,setMfaError]=useState("");
  const [mfaRetry,setMfaRetry]=useState(0);
- const [companyProfile,setCompanyProfile]=useState<any>({});const [invoicePrefs,setInvoicePrefs]=useState<any>({model_factura:"modern",termen_plata_zile:0,text_subsol:""});const [settingsLoading,setSettingsLoading]=useState(false),[settingsSaving,setSettingsSaving]=useState(false);
+ const [companyProfile,setCompanyProfile]=useState<any>({});const [invoicePrefs,setInvoicePrefs]=useState<any>({model_factura:"modern",termen_plata_zile:0,text_subsol:"",transmitere_spv:"manual"});const [settingsLoading,setSettingsLoading]=useState(false),[settingsSaving,setSettingsSaving]=useState(false);
  const [clients,setClients]=useState<Client[]>([]),[invoices,setInvoices]=useState<Invoice[]>([]);
  const [clientId,setClientId]=useState(""),[clientName,setClientName]=useState(""),[cui,setCui]=useState(""),[reg,setReg]=useState(""),[address,setAddress]=useState(""),[email,setEmail]=useState(""),[phone,setPhone]=useState("");
  const [date,setDate]=useState(""),[serviceDate,setServiceDate]=useState(""),[due,setDue]=useState(""),[notes,setNotes]=useState("");
@@ -92,7 +92,7 @@ export default function Home(){
   window.addEventListener("keydown",onKeyDown);
   return()=>{document.body.style.overflow=previousOverflow;window.removeEventListener("keydown",onKeyDown)};
  },[archiveInvoice]);
- async function loadCompanySettings(){setSettingsLoading(true);const {data,error}=await supabase.rpc("app_get_company_settings");if(error){setError("Setările firmei nu au putut fi încărcate: "+error.message);setSettingsLoading(false);return}setCompanyProfile(data?.profile||{});setInvoicePrefs(data?.invoice||{model_factura:"modern",termen_plata_zile:0,text_subsol:""});setSettingsLoading(false)}
+ async function loadCompanySettings(){setSettingsLoading(true);const {data,error}=await supabase.rpc("app_get_company_settings");if(error){setError("Setările firmei nu au putut fi încărcate: "+error.message);setSettingsLoading(false);return}setCompanyProfile(data?.profile||{});setInvoicePrefs(data?.invoice||{model_factura:"modern",termen_plata_zile:0,text_subsol:"",transmitere_spv:"manual"});setSettingsLoading(false)}
  async function saveCompanySettings(){setSettingsSaving(true);setError("");setNotice("");const {data,error}=await supabase.rpc("app_save_company_settings",{p_profile:companyProfile,p_invoice:invoicePrefs});if(error){setError("Setările nu au putut fi salvate: "+error.message)}else{setCompanyProfile(data?.profile||companyProfile);setInvoicePrefs(data?.invoice||invoicePrefs);setNotice("Setările firmei au fost salvate.")}setSettingsSaving(false)}
  async function loadData(){setError("");const {data,error}=await supabase.rpc("app_bootstrap");if(error){setError(error.message);return}setClients(data?.clients||[]);setInvoices(data?.invoices||[])}
  function invoiceCatalogKind(item:any):"servicii"|"manopera"|"produse"{const category=String(item?.categorie||"").toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");const tip=String(item?.tip||"").toLowerCase();if(tip==="produs"||category.includes("produs"))return "produse";if(tip.includes("manopera")||category.includes("manopera")||category.includes("manopera"))return "manopera";return "servicii"}
@@ -339,7 +339,17 @@ export default function Home(){
  if(error){setError("Factura nu a fost emisă: "+error.message);return}
  const {data:invoice,error:readError}=await supabase.rpc("app_get_invoice",{p_id:data.id});
  if(readError){setError("Factura a fost emisă, dar nu am putut încărca detaliile: "+readError.message);return}
- setCurrent(invoice);await loadData();setTab("preview");setNotice(invoiceType==="avans"?"Factura de avans "+data.serie+" "+data.numar+" a fost emisă.":selectedAdvanceIds.length?"Factura finală "+data.serie+" "+data.numar+" a fost emisă, cu regularizarea automată a avansului de "+money(Number(data.avans_regularizat||0))+".":sourceRef?"Factura "+data.serie+" "+data.numar+" a fost emisă și asociată fișei "+sourceRef.ticketNumber+".":"Factura "+data.serie+" "+data.numar+" a fost emisă și salvată în baza de date.");setSourceRef(null);setInvoiceType("factura");setSelectedAdvanceIds([]);
+ let automaticAnafMessage="";
+ if((invoicePrefs.transmitere_spv||"manual")==="automat"){
+  try{
+   const {data:{session:activeSession}}=await supabase.auth.getSession();
+   const response=await fetch("/api/anaf/outbound/upload",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+(activeSession?.access_token||"")},body:JSON.stringify({invoiceId:data.id}),cache:"no-store"});
+   const result=await response.json();
+   if(response.ok||response.status===202)automaticAnafMessage=result.warning||(" Transmitere SPV inițiată. Index ANAF: "+(result.indexIncarcare||"în curs de confirmare")+".");
+   else automaticAnafMessage=" Factura a fost emisă, dar transmiterea automată SPV nu a reușit: "+(result.error||"verifică statusul SPV.")+" Poți încerca manual din factura emisă.";
+  }catch(err:any){automaticAnafMessage=" Factura a fost emisă, dar transmiterea automată SPV nu a putut fi confirmată. Verifică Status SPV înainte de retransmitere.";}
+ }
+ setCurrent(invoice);await loadData();setTab("preview");setNotice((invoiceType==="avans"?"Factura de avans "+data.serie+" "+data.numar+" a fost emisă.":selectedAdvanceIds.length?"Factura finală "+data.serie+" "+data.numar+" a fost emisă, cu regularizarea automată a avansului de "+money(Number(data.avans_regularizat||0))+".":sourceRef?"Factura "+data.serie+" "+data.numar+" a fost emisă și asociată fișei "+sourceRef.ticketNumber+".":"Factura "+data.serie+" "+data.numar+" a fost emisă și salvată în baza de date.")+automaticAnafMessage);setSourceRef(null);setInvoiceType("factura");setSelectedAdvanceIds([]);
  }
  async function previewInvoiceForAnaf(){
   if(!current?.id||current.isDraftPreview){setError("Emite mai întâi factura.");return}
@@ -700,6 +710,7 @@ export default function Home(){
    </div>
    <h2 style={{marginTop:28}}>Setări factură</h2>
    <div className="grid">
+    <div className="field"><label>Transmitere facturi în SPV</label><select value={invoicePrefs.transmitere_spv||"manual"} onChange={e=>setInvoicePrefs((v:any)=>({...v,transmitere_spv:e.target.value}))}><option value="manual">Manual – transmit eu din factură</option><option value="automat">Automat – imediat după emitere</option></select><p className="muted">În modul automat, factura se transmite după emitere. Dacă ANAF nu răspunde, factura rămâne emisă și verifici Status SPV înainte de orice retransmitere.</p></div>
     <div className="field"><label>Model implicit factură</label><select value={invoicePrefs.model_factura||"modern"} onChange={e=>setInvoicePrefs((v:any)=>({...v,model_factura:e.target.value}))}><option value="clasic">Clasic</option><option value="modern">Modern</option><option value="premium">Premium</option></select><p className="muted">Modelul ales se salvează ca preferință. Aplicarea machetelor la tipărire urmează în etapa următoare.</p></div>
     <div className="field"><label>Termen implicit de plată (zile)</label><input type="number" min="0" max="365" value={invoicePrefs.termen_plata_zile??0} onChange={e=>setInvoicePrefs((v:any)=>({...v,termen_plata_zile:Number(e.target.value)}))}/></div>
    </div>
