@@ -832,10 +832,12 @@ body *{visibility:hidden!important}
 #invoice-preview-print.invoice-template-corporate>div:nth-child(2){gap:22px!important;margin-bottom:20px!important}
 #invoice-preview-print.invoice-template-corporate>div:nth-child(2)>section{border:1px solid #d5deea!important;border-radius:5px!important;padding:12px!important;background:#fbfcfe!important}
 #invoice-preview-print.invoice-template-corporate>div:nth-child(2)>section>div:first-child{color:#173b63!important;border-bottom:2px solid #173b63!important;text-transform:uppercase!important;letter-spacing:.5px!important;padding-bottom:7px!important}
-#invoice-preview-print.invoice-template-corporate .invoice-table-frame{border:0!important;overflow:visible!important}
-#invoice-preview-print.invoice-template-corporate .invoice-items-table{border:1px solid #173b63!important;border-collapse:collapse!important}
+#invoice-preview-print.invoice-template-corporate .invoice-table-frame{border:1px solid #173b63!important;box-sizing:border-box!important;overflow:visible!important}
+#invoice-preview-print.invoice-template-corporate .invoice-items-table{border:1px solid #173b63!important;border-collapse:collapse!important;border-spacing:0!important;width:100%!important;outline:1px solid #173b63!important;outline-offset:-1px!important}
 #invoice-preview-print.invoice-template-corporate .invoice-items-table th{background:#173b63!important;color:#fff!important;border:1px solid #173b63!important;padding:9px 6px!important}
 #invoice-preview-print.invoice-template-corporate .invoice-items-table td{border:1px solid #d5deea!important;padding:8px 6px!important}
+#invoice-preview-print.invoice-template-corporate .invoice-items-table th:last-child,#invoice-preview-print.invoice-template-corporate .invoice-items-table td:last-child{border-right:1px solid #173b63!important}
+#invoice-preview-print.invoice-template-corporate .invoice-items-table tbody tr:last-child td{border-bottom:1px solid #173b63!important}
 #invoice-preview-print.invoice-template-corporate .invoice-items-table tbody tr:nth-child(even){background:#f5f8fc!important}
 #invoice-preview-print.invoice-template-corporate>div:nth-last-child(2)>div{border:1px solid #d5deea!important;border-radius:5px!important;padding:12px 14px!important;background:#fbfcfe!important;min-width:290px!important}
 #invoice-preview-print.invoice-template-corporate>div:nth-last-child(2)>div>div:last-child{border-top:2px solid #173b63!important;color:#173b63!important;font-size:18px!important;padding-top:9px!important}
