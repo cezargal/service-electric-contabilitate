@@ -89,7 +89,7 @@ function buildInvoiceXml(invoice: any, buyerIsVatPayer: boolean) {
   if (!buyerCity) throw new Error("Nu am putut identifica localitatea beneficiarului din adresă. Completează adresa cu municipiul / orașul / comuna.");
   // OUG 120/2021, art. 10^1 alin. (3): for a B2C buyer who does not provide a tax identifier, use 13 zeroes instead of the buyer identifier in RO e-Factura.
   const buyerIdentifier = isB2C ? "0000000000000" : buyerCui;
-  const buyerEndpoint = `<cac:PartyIdentification><cbc:ID>${esc(buyerIdentifier)}</cbc:ID></cac:PartyIdentification>`;
+  const buyerEndpoint = isB2C ? "" : `<cac:PartyIdentification><cbc:ID>${esc(buyerIdentifier)}</cbc:ID></cac:PartyIdentification>`;
   // RO-CIUS BR-CO-25: a positive payable amount requires a due date or payment terms.
   // If the invoice has no explicit due date, use the issue date as immediate payment date.
   const dueDate = dateOnly(invoice.data_scadenta) || issueDate;
@@ -110,7 +110,7 @@ function buildInvoiceXml(invoice: any, buyerIsVatPayer: boolean) {
     <cac:PartyName><cbc:Name>${esc(buyerDisplayName)}</cbc:Name></cac:PartyName>
     <cac:PostalAddress><cbc:StreetName>${esc(address)}</cbc:StreetName><cbc:CityName>${esc(buyerCity.toUpperCase())}</cbc:CityName><cbc:CountrySubentity>RO-BT</cbc:CountrySubentity><cac:Country><cbc:IdentificationCode>RO</cbc:IdentificationCode></cac:Country></cac:PostalAddress>
     ${""}
-    <cac:PartyLegalEntity><cbc:RegistrationName>${esc(buyerDisplayName)}</cbc:RegistrationName>${!isB2C ? `<cbc:CompanyID>${esc(buyerCui)}</cbc:CompanyID>` : ""}</cac:PartyLegalEntity>
+    <cac:PartyLegalEntity><cbc:RegistrationName>${esc(buyerDisplayName)}</cbc:RegistrationName><cbc:CompanyID>${isB2C ? "0000000000000" : esc(buyerCui)}</cbc:CompanyID></cac:PartyLegalEntity>
     ${invoice.client_email ? `<cac:Contact><cbc:ElectronicMail>${esc(invoice.client_email)}</cbc:ElectronicMail></cac:Contact>` : ""}
   </cac:Party></cac:AccountingCustomerParty>
   ${delivery}
