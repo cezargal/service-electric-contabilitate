@@ -983,7 +983,7 @@ body *{visibility:hidden!important}
     <div>Factura circulă fără semnătură și ștampilă, conform prevederilor Codului fiscal.</div>
     {current.observatii&&<div style={{marginTop:12,border:"1px solid #999",padding:8}}>Observații: {current.observatii}</div>}
    </div>
-   {!current.isDraftPreview&&<div className="invoice-app-credit" style={{marginTop:30,paddingTop:7,borderTop:"1px solid #ddd",textAlign:"center",fontSize:9,color:"#888",letterSpacing:.2}}>Factură emisă cu <b style={{fontWeight:600,color:"#666"}}>SE Facturare</b> | service-electric.ro</div>}
+   {!current.isDraftPreview&&<div className="invoice-app-credit" style={{marginTop:30,paddingTop:7,borderTop:"1px solid #ddd",textAlign:"right",fontSize:8,color:"#999",letterSpacing:.2}}>Factură emisă cu <b style={{fontWeight:600,color:"#666"}}>SE Facturare</b> | service-electric.ro</div>}
   </div>   </section>
   </div>
  </div>}
