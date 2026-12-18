@@ -75,9 +75,9 @@ function buildInvoiceXml(invoice: any, buyerIsVatPayer: boolean) {
   const buyerName = String(invoice.client_denumire || "").trim();
   if (!buyerName) throw new Error("Lipsește denumirea beneficiarului.");
   if (!address) throw new Error("Lipsește adresa beneficiarului; completeaz-o înainte de generarea XML.");
-  const cityMatch = address.match(/(?:MUN(?:ICIPIUL)?|ORAȘ|ORAS|COM(?:UNA)?)\\.?\\s*([^,]+)/i);
+  const cityMatch = address.match(/(?:MUN(?:ICIPIUL)?|ORAȘ|ORAS|COM(?:UNA)?)\.?\s*([^,]+)/i);
   const addressParts = address.split(",").map((part: string) => part.trim()).filter(Boolean);
-  const normalizeLocation = (value: string) => value.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/^(JUD(?:ETUL)?|MUN(?:ICIPIUL)?|ORAS|COMUNA)\\.?\\s*/i, "").trim().toUpperCase();
+  const normalizeLocation = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/^(JUD(?:ETUL)?|MUN(?:ICIPIUL)?|ORAS|COMUNA)\.?\s*/i, "").trim().toUpperCase();
   const lastPart = addressParts[addressParts.length - 1] || "";
   const previousPart = addressParts[addressParts.length - 2] || "";
   const repeatedCityCounty = addressParts.length >= 2 && normalizeLocation(lastPart) === normalizeLocation(previousPart) ? lastPart : "";
