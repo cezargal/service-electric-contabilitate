@@ -842,6 +842,7 @@ body *{visibility:hidden!important}
 #invoice-preview-print.invoice-template-corporate .invoice-items-table th:last-child,#invoice-preview-print.invoice-template-corporate .invoice-items-table td:last-child{border-right:1px solid #173b63!important}
 #invoice-preview-print.invoice-template-corporate .invoice-items-table tbody tr:last-child td{border-bottom:1px solid #173b63!important}
 #invoice-preview-print.invoice-template-corporate .invoice-items-table tbody tr:nth-child(even){background:#f5f8fc!important}
+#invoice-preview-print .invoice-app-credit{border-top:1px solid #ddd!important;color:#888!important;background:transparent!important;padding-top:7px!important;font-size:9px!important;text-align:center!important}
 #invoice-preview-print.invoice-template-corporate>div:nth-last-child(2)>div{border:1px solid #d5deea!important;border-radius:5px!important;padding:12px 14px!important;background:#fbfcfe!important;min-width:290px!important}
 #invoice-preview-print.invoice-template-corporate>div:nth-last-child(2)>div>div:last-child{border-top:2px solid #173b63!important;color:#173b63!important;font-size:18px!important;padding-top:9px!important}
 #invoice-preview-print.invoice-template-corporate>div:last-child{border-top:2px solid #173b63!important;color:#4b5c72!important;margin-top:22px!important;padding-top:12px!important}
@@ -982,6 +983,7 @@ body *{visibility:hidden!important}
     <div>Factura circulă fără semnătură și ștampilă, conform prevederilor Codului fiscal.</div>
     {current.observatii&&<div style={{marginTop:12,border:"1px solid #999",padding:8}}>Observații: {current.observatii}</div>}
    </div>
+   {!current.isDraftPreview&&<div className="invoice-app-credit" style={{marginTop:30,paddingTop:7,borderTop:"1px solid #ddd",textAlign:"center",fontSize:9,color:"#888",letterSpacing:.2}}>Factură emisă cu <b style={{fontWeight:600,color:"#666"}}>SE Facturare</b> | service-electric.ro</div>}
   </div>   </section>
   </div>
  </div>}
