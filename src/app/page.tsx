@@ -7,7 +7,7 @@ import ConsumptionVoucher from "./consumption-voucher";
 
 type Client={id:string;tip_client:string;denumire:string;cui?:string;nr_reg_com?:string;adresa?:string;email?:string;telefon?:string};
 type Line={denumire:string;descriere:string;cantitate:number;unitate:string;pret_unitar:number;cota_tva:number;catalog_id?:string;catalog_type?:"servicii"|"manopera"|"produse"};
-type Invoice={id:string;serie:string;numar:number;data_document:string;client_id?:string|null;client_denumire:string;client_cui?:string;client_adresa?:string;tip_document?:string;avans_disponibil?:number;avans_total_regularizat?:number;total_avans_regularizat_pe_factura?:number;total:number;status:string;status_anaf?:string|null;xml_e_factura?:string|null;id_descarcare_anaf?:string|null;trimisa_anaf_la?:string|null;total_incasat?:number;rest_de_plata?:number;status_incasare?:"achitata"|"partial"|"neachitata"};
+type Invoice={id:string;serie:string;numar:number;data_document:string;client_id?:string|null;client_denumire:string;client_cui?:string;client_adresa?:string;tip_document?:string;avans_disponibil?:number;avans_total_regularizat?:number;total_avans_regularizat_pe_factura?:number;total:number;status:string;status_anaf?:string|null;xml_e_factura?:string|null;id_descarcare_anaf?:string|null;id_incarcare_anaf?:string|null;trimisa_anaf_la?:string|null;total_incasat?:number;rest_de_plata?:number;status_incasare?:"achitata"|"partial"|"neachitata"};
 const money=(n:number)=>new Intl.NumberFormat("ro-RO",{style:"currency",currency:"RON"}).format(n||0);
 const moneyInCurrency=(n:number,currency="RON")=>{const code=String(currency||"RON").trim().toUpperCase();try{return new Intl.NumberFormat("ro-RO",{style:"currency",currency:code}).format(Number(n)||0)}catch{return new Intl.NumberFormat("ro-RO",{maximumFractionDigits:2}).format(Number(n)||0)+" "+(code||"RON")}};
 const dateIso=(d:Date)=>d.toISOString().slice(0,10);
@@ -55,7 +55,7 @@ export default function Home(){
  const [catalogDraft,setCatalogDraft]=useState<any>({categorie:"Servicii",tip:"serviciu",denumire:"",unitate:"serviciu",pret_unitar:"",cota_tva:0,activ:true}),[catalogEditingId,setCatalogEditingId]=useState("");
  const [catalogManagerOpen,setCatalogManagerOpen]=useState(false);
 
- const [anafPreview,setAnafPreview]=useState<any>(null),[anafPreviewBusy,setAnafPreviewBusy]=useState(false);const [bulkAnafBusy,setBulkAnafBusy]=useState(false),[bulkAnafProgress,setBulkAnafProgress]=useState("");
+ const [anafPreview,setAnafPreview]=useState<any>(null),[anafPreviewBusy,setAnafPreviewBusy]=useState(false);const [bulkAnafBusy,setBulkAnafBusy]=useState(false),[bulkAnafProgress,setBulkAnafProgress]=useState("");const [refreshAnafBusy,setRefreshAnafBusy]=useState(false),[refreshAnafProgress,setRefreshAnafProgress]=useState("");
 
  useEffect(()=>{setDate(today());setServiceDate(today());setCollectionDate(today());setArchivePayDate(today())},[]);
  useEffect(()=>{supabase.auth.getSession().then(({data})=>{setSession(data.session);setLoading(false)});const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>setSession(s));return()=>subscription.unsubscribe()},[]);
@@ -374,6 +374,30 @@ export default function Home(){
    const {data:updated}=await supabase.rpc("app_get_invoice",{p_id:current.id});if(updated)setCurrent(updated);
   }catch(e:any){setError(e.message||"Transmiterea în SPV a eșuat.");}
   finally{setAnafPreviewBusy(false)}
+ }
+ async function refreshAllAnafStatuses(){
+  const pending=invoices.filter((invoice:any)=>invoice.id_incarcare_anaf&&String(invoice.status_anaf||"").toLowerCase()!=="ok"&&!invoice.id_descarcare_anaf);
+  if(!pending.length){await loadData();setNotice("Nu există facturi cu index ANAF care să necesite verificarea statusului.");return}
+  setRefreshAnafBusy(true);setError("");setNotice("");let ok=0,inProgress=0,rejected=0,failed=0;const details:string[]=[];
+  try{
+   const {data:{session:activeSession}}=await supabase.auth.getSession();
+   if(!activeSession?.access_token)throw new Error("Sesiunea a expirat. Autentifică-te din nou.");
+   for(let i=0;i<pending.length;i++){
+    const invoice=pending[i];setRefreshAnafProgress("Se verifică SE "+invoice.numar+" ("+(i+1)+"/"+pending.length+")…");
+    try{
+     const response=await fetch("/api/anaf/outbound/status?invoiceId="+encodeURIComponent(invoice.id),{headers:{"Authorization":"Bearer "+activeSession.access_token},cache:"no-store"});
+     const result=await response.json();
+     if(!response.ok){failed++;details.push("SE "+invoice.numar+": "+(result.error||"verificare nereușită"));continue}
+     const status=String(result.status||"").toLowerCase();
+     if(status==="ok"){ok++;details.push("SE "+invoice.numar+": confirmată ANAF");}
+     else if(status==="nok"){rejected++;details.push("SE "+invoice.numar+": respinsă de ANAF");}
+     else{inProgress++;details.push("SE "+invoice.numar+": încă în prelucrare");}
+    }catch(e:any){failed++;details.push("SE "+invoice.numar+": "+(e.message||"eroare de rețea"));}
+   }
+   await loadData();
+   setNotice("Verificare ANAF finalizată. Confirmate: "+ok+". În procesare: "+inProgress+". Respinse: "+rejected+". Erori de verificare: "+failed+"."+ (details.length?"\n"+details.join("\n"):""));
+  }catch(e:any){setError(e.message||"Nu am putut verifica statusurile ANAF.");}
+  finally{setRefreshAnafBusy(false);setRefreshAnafProgress("")}
  }
  async function submitAllUnsentInvoicesToAnaf(){
   const pending=invoices.filter((invoice:any)=>invoice.status==="emisa"&&!invoice.status_anaf&&!invoice.xml_e_factura&&!invoice.id_descarcare_anaf&&!invoice.trimisa_anaf_la);
@@ -827,7 +851,7 @@ export default function Home(){
    </>})()}
   </div>
  </div>}
- {tab==="spvStatus"&&<section className="panel no-print"><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap"}}><div><h1>Status SPV – facturi emise</h1><p className="muted">Starea afișată provine din datele ANAF salvate în aplicație. Nu considerăm o factură confirmată doar pentru că a fost inițiată transmiterea.</p></div><button className="btn" onClick={loadData}>Reîmprospătează</button></div><div style={{display:"flex",gap:8,flexWrap:"wrap",margin:"12px 0"}}>{[["all","Toate"],["pending","Netrimise"],["sent","Cu date SPV"],["error","Erori / în procesare"]].map(([v,l])=><button key={v} className={"btn "+(spvFilter===v?"":"secondary")} onClick={()=>setSpvFilter(v)}>{l}</button>)}</div>
+ {tab==="spvStatus"&&<section className="panel no-print"><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap"}}><div><h1>Status SPV – facturi emise</h1><p className="muted">Starea afișată provine din datele ANAF salvate în aplicație. Nu considerăm o factură confirmată doar pentru că a fost inițiată transmiterea.</p></div><button className="btn" onClick={refreshAllAnafStatuses} disabled={refreshAnafBusy}>{refreshAnafBusy?(refreshAnafProgress||"Se verifică ANAF…"):"Reîmprospătează"}</button></div><div style={{display:"flex",gap:8,flexWrap:"wrap",margin:"12px 0"}}>{[["all","Toate"],["pending","Netrimise"],["sent","Cu date SPV"],["error","Erori / în procesare"]].map(([v,l])=><button key={v} className={"btn "+(spvFilter===v?"":"secondary")} onClick={()=>setSpvFilter(v)}>{l}</button>)}</div>
   <div style={{display:"flex",gap:10,alignItems:"center",flexWrap:"wrap",margin:"12px 0"}}>
    <button className="btn" disabled={bulkAnafBusy||!invoices.some((f:any)=>f.status==="emisa"&&!f.status_anaf&&!f.xml_e_factura&&!f.id_descarcare_anaf&&!f.trimisa_anaf_la)} onClick={submitAllUnsentInvoicesToAnaf}>{bulkAnafBusy?"Se transmit facturile…":"Transmite toate facturile netrimise"}</button>
    {bulkAnafProgress&&<span className="muted">{bulkAnafProgress}</span>}
