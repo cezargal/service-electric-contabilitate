@@ -107,7 +107,7 @@ function buildInvoiceXml(invoice: any, buyerIsVatPayer: boolean) {
   <cac:AccountingCustomerParty><cac:Party>${buyerEndpoint}
     <cac:PartyName><cbc:Name>${esc(buyerName)}</cbc:Name></cac:PartyName>
     <cac:PostalAddress><cbc:StreetName>${esc(address)}</cbc:StreetName><cbc:CityName>${esc(buyerCity.toUpperCase())}</cbc:CityName><cbc:CountrySubentity>RO-BT</cbc:CountrySubentity><cac:Country><cbc:IdentificationCode>RO</cbc:IdentificationCode></cac:Country></cac:PostalAddress>
-    ${!isB2C && buyerIsVatPayer ? `<cac:PartyTaxScheme><cbc:CompanyID>RO${esc(buyerCui)}</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme>` : ""}
+    ${""}
     <cac:PartyLegalEntity><cbc:RegistrationName>${esc(buyerName)}</cbc:RegistrationName>${!isB2C ? `<cbc:CompanyID>${esc(buyerCui)}</cbc:CompanyID>` : ""}</cac:PartyLegalEntity>
     ${invoice.client_email ? `<cac:Contact><cbc:ElectronicMail>${esc(invoice.client_email)}</cbc:ElectronicMail></cac:Contact>` : ""}
   </cac:Party></cac:AccountingCustomerParty>
