@@ -74,6 +74,8 @@ function buildInvoiceXml(invoice: any, buyerIsVatPayer: boolean) {
   const address = String(invoice.client_adresa || "").trim();
   const buyerName = String(invoice.client_denumire || "").trim();
   if (!buyerName) throw new Error("Lipsește denumirea beneficiarului.");
+  // ANAF guidance for B2C invoices where the individual does not provide a tax identifier: use the generic buyer name "Nume".
+  const buyerDisplayName = isB2C && /^(persoana fizica|persoană fizică)$/i.test(buyerName) ? "Nume" : buyerName;
   if (!address) throw new Error("Lipsește adresa beneficiarului; completeaz-o înainte de generarea XML.");
   const cityMatch = address.match(/(?:MUN(?:ICIPIUL)?|ORAȘ|ORAS|COM(?:UNA)?)\.?\s*([^,]+)/i);
   const addressParts = address.split(",").map((part: string) => part.trim()).filter(Boolean);
@@ -105,10 +107,10 @@ function buildInvoiceXml(invoice: any, buyerIsVatPayer: boolean) {
     <cac:Contact><cbc:Telephone>0733928730</cbc:Telephone><cbc:ElectronicMail>office@service-electric.ro</cbc:ElectronicMail></cac:Contact>
   </cac:Party></cac:AccountingSupplierParty>
   <cac:AccountingCustomerParty><cac:Party>${buyerEndpoint}
-    <cac:PartyName><cbc:Name>${esc(buyerName)}</cbc:Name></cac:PartyName>
+    <cac:PartyName><cbc:Name>${esc(buyerDisplayName)}</cbc:Name></cac:PartyName>
     <cac:PostalAddress><cbc:StreetName>${esc(address)}</cbc:StreetName><cbc:CityName>${esc(buyerCity.toUpperCase())}</cbc:CityName><cbc:CountrySubentity>RO-BT</cbc:CountrySubentity><cac:Country><cbc:IdentificationCode>RO</cbc:IdentificationCode></cac:Country></cac:PostalAddress>
     ${""}
-    <cac:PartyLegalEntity><cbc:RegistrationName>${esc(buyerName)}</cbc:RegistrationName>${!isB2C ? `<cbc:CompanyID>${esc(buyerCui)}</cbc:CompanyID>` : ""}</cac:PartyLegalEntity>
+    <cac:PartyLegalEntity><cbc:RegistrationName>${esc(buyerDisplayName)}</cbc:RegistrationName>${!isB2C ? `<cbc:CompanyID>${esc(buyerCui)}</cbc:CompanyID>` : ""}</cac:PartyLegalEntity>
     ${invoice.client_email ? `<cac:Contact><cbc:ElectronicMail>${esc(invoice.client_email)}</cbc:ElectronicMail></cac:Contact>` : ""}
   </cac:Party></cac:AccountingCustomerParty>
   ${delivery}
