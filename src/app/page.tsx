@@ -28,6 +28,7 @@ export default function Home(){
  const [invoiceType,setInvoiceType]=useState<"factura"|"avans">("factura"),[selectedAdvanceIds,setSelectedAdvanceIds]=useState<string[]>([]);
  const [lines,setLines]=useState<Line[]>([{denumire:"Servicii",descriere:"",cantitate:1,unitate:"buc",pret_unitar:0,cota_tva:0}]);
  const [current,setCurrent]=useState<any>(null),[loginEmail,setLoginEmail]=useState(""),[loginPass,setLoginPass]=useState("");
+ const [invoiceTemplate,setInvoiceTemplate]=useState<"classic"|"corporate">("classic");
  const [newClient,setNewClient]=useState({denumire:"",cui:"",nr_reg_com:"",adresa:"",email:"",telefon:"",tip_client:"firma"});
  const [clientEditingId,setClientEditingId]=useState("");
  const [clientAnafLoading,setClientAnafLoading]=useState(false),[clientAnafMessage,setClientAnafMessage]=useState("");
@@ -824,10 +825,26 @@ body *{visibility:hidden!important}
 #invoice-preview-print .invoice-items-table tr{break-inside:avoid!important;page-break-inside:avoid!important}
 #invoice-preview-print>div:nth-last-child(2){margin-top:8mm!important}
 #invoice-preview-print>div:last-child{margin-top:10mm!important;padding-top:3mm!important;font-size:9pt!important}
+
+#invoice-preview-print.invoice-template-corporate{font-family:Arial,Helvetica,sans-serif!important;color:#17243a!important;border-top:7px solid #173b63!important;padding-top:22px!important}
+#invoice-preview-print.invoice-template-corporate .invoice-top{padding:0 0 16px!important;border-bottom:2px solid #173b63!important;margin-bottom:20px!important}
+#invoice-preview-print.invoice-template-corporate .invoice-top>div:last-child>div:first-child{color:#173b63!important;font-size:30px!important;letter-spacing:1px!important}
+#invoice-preview-print.invoice-template-corporate>div:nth-child(2){gap:22px!important;margin-bottom:20px!important}
+#invoice-preview-print.invoice-template-corporate>div:nth-child(2)>section{border:1px solid #d5deea!important;border-radius:5px!important;padding:12px!important;background:#fbfcfe!important}
+#invoice-preview-print.invoice-template-corporate>div:nth-child(2)>section>div:first-child{color:#173b63!important;border-bottom:2px solid #173b63!important;text-transform:uppercase!important;letter-spacing:.5px!important;padding-bottom:7px!important}
+#invoice-preview-print.invoice-template-corporate .invoice-table-frame{border:0!important;overflow:visible!important}
+#invoice-preview-print.invoice-template-corporate .invoice-items-table{border:1px solid #173b63!important;border-collapse:collapse!important}
+#invoice-preview-print.invoice-template-corporate .invoice-items-table th{background:#173b63!important;color:#fff!important;border:1px solid #173b63!important;padding:9px 6px!important}
+#invoice-preview-print.invoice-template-corporate .invoice-items-table td{border:1px solid #d5deea!important;padding:8px 6px!important}
+#invoice-preview-print.invoice-template-corporate .invoice-items-table tbody tr:nth-child(even){background:#f5f8fc!important}
+#invoice-preview-print.invoice-template-corporate>div:nth-last-child(2)>div{border:1px solid #d5deea!important;border-radius:5px!important;padding:12px 14px!important;background:#fbfcfe!important;min-width:290px!important}
+#invoice-preview-print.invoice-template-corporate>div:nth-last-child(2)>div>div:last-child{border-top:2px solid #173b63!important;color:#173b63!important;font-size:18px!important;padding-top:9px!important}
+#invoice-preview-print.invoice-template-corporate>div:last-child{border-top:2px solid #173b63!important;color:#4b5c72!important;margin-top:22px!important;padding-top:12px!important}
+@media print{#invoice-preview-print.invoice-template-corporate{border-top:2mm solid #173b63!important;padding-top:6mm!important}#invoice-preview-print.invoice-template-corporate .invoice-items-table th{background:#173b63!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}#invoice-preview-print.invoice-template-corporate>div:nth-child(2)>section,#invoice-preview-print.invoice-template-corporate>div:nth-last-child(2)>div,#invoice-preview-print.invoice-template-corporate .invoice-items-table tbody tr:nth-child(even){-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 }`}</style>
   <div className="no-print" style={{display:"flex",justifyContent:"space-between",marginBottom:20}}>
    <button className="btn secondary" onClick={()=>setTab(current.isDraftPreview?"new":"invoices")}>{current.isDraftPreview?"← Înapoi la editare":"← Înapoi la facturi"}</button>
-   <div style={{display:"flex",gap:8}}>{current.isDraftPreview&&<button className="btn" onClick={issueInvoice}>Emite factura</button>}<button className="btn secondary" onClick={()=>window.print()}>Tipărește factura A4 / Salvează PDF</button></div>
+   <div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}><label className="muted" style={{fontWeight:700}}>Model factură</label><select aria-label="Model factură" value={invoiceTemplate} onChange={e=>setInvoiceTemplate(e.target.value as "classic"|"corporate")} style={{padding:"9px 10px",border:"1px solid #cbd5e1",borderRadius:7,background:"#fff",color:"#172033"}}><option value="classic">Model 1 · Clasic</option><option value="corporate">Model 2 · Corporate</option></select>{current.isDraftPreview&&<button className="btn" onClick={issueInvoice}>Emite factura</button>}<button className="btn secondary" onClick={()=>window.print()}>Tipărește factura A4 / Salvează PDF</button></div>
   </div>
   {!current.isDraftPreview&&<section className="no-print panel" style={{marginBottom:18,border:"1px solid #d5c7a2"}}>
    <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center",flexWrap:"wrap"}}>
@@ -891,7 +908,7 @@ body *{visibility:hidden!important}
   </div>}
    </aside>
    <section className="invoice-preview-column" style={{minWidth:0,background:"#e9edf2",padding:14,borderRadius:12,overflow:"auto"}}>
-  <div id="invoice-preview-print" className="invoice-print print-target" style={{width:"100%",maxWidth:850,margin:"0 auto",padding:"26px 30px 30px",minHeight:900,background:"#fff",boxShadow:"0 2px 12px rgba(15,23,42,.14)",color:"#111",fontFamily:"Arial,Helvetica,sans-serif",fontSize:13}}>
+  <div id="invoice-preview-print" className={"invoice-print print-target"+(invoiceTemplate==="corporate"?" invoice-template-corporate":"")} style={{width:"100%",maxWidth:850,margin:"0 auto",padding:"26px 30px 30px",minHeight:900,background:"#fff",boxShadow:"0 2px 12px rgba(15,23,42,.14)",color:"#111",fontFamily:"Arial,Helvetica,sans-serif",fontSize:13}}>
    <div className="invoice-top" style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:24,marginBottom:22,minHeight:0}}>
     <div style={{flex:"0 1 48%",display:"flex",justifyContent:"flex-start",alignItems:"flex-start",minWidth:0}}><img src="/service-electric-logo.svg" alt="SERVICE ELECTRIC by Cezar Gălățanu" style={{width:290,maxWidth:"100%",maxHeight:94,height:"auto",objectFit:"contain",display:"block"}}/></div>
     <div style={{flex:"1 1 52%",minWidth:0,textAlign:"right"}}>
