@@ -288,3 +288,32 @@ body{background:var(--invoice-bg);color:#172b45}
  .dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
  .dashboard-stat strong{font-size:18px}
 }
+
+
+/* Invoice composer — clear two-column workflow and readable line items */
+@media screen{
+ .shell:has(> header.top) > .panel:has(> h1:first-child){background:#fff}
+ .panel:has(> h1:first-child) > h1{display:flex;align-items:center;gap:12px;margin:0 0 20px;padding:0 0 15px;border-bottom:1px solid #e8eef5}
+ .panel:has(> h1:first-child) > h1::before{content:"";display:block;width:5px;height:27px;border-radius:5px;background:#e5ad2f}
+ .panel:has(> h1:first-child) > .grid:not(.line){gap:22px}
+ .panel:has(> h1:first-child) > .grid:not(.line)>div{min-width:0;padding:17px;background:#f9fbfe;border:1px solid #e8eef5;border-radius:14px}
+ .panel:has(> h1:first-child) > .grid:not(.line)>div>h3{margin:0 0 15px;padding-bottom:10px;border-bottom:1px solid #e5edf6;color:#173f6e;font-size:15px}
+ .panel:has(> h1:first-child) details{border-color:#e1eaf4!important;background:#f8fafd!important}
+ .panel:has(> h1:first-child) details summary{color:#1b4e83!important;padding:2px}
+ .panel:has(> h1:first-child) > h3{margin:25px 0 12px;padding-top:18px;border-top:1px solid #e8eef5;color:#173f6e}
+ .panel:has(> h1:first-child) .line{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 12px;align-items:end;padding:15px;margin:0 0 12px;background:#fbfcfe;border:1px solid #e3ebf5;border-radius:14px}
+ .panel:has(> h1:first-child) .line .field{min-width:0;margin:0}
+ .panel:has(> h1:first-child) .line .field:nth-child(2),.panel:has(> h1:first-child) .line .field:nth-child(3),.panel:has(> h1:first-child) .line .field:nth-child(4){grid-column:span 2}
+ .panel:has(> h1:first-child) .line .field:nth-child(5),.panel:has(> h1:first-child) .line .field:nth-child(6),.panel:has(> h1:first-child) .line .field:nth-child(7){grid-column:span 1}
+ .panel:has(> h1:first-child) .line>button{margin:0 0 1px!important;min-height:44px}
+ .panel:has(> h1:first-child) .line .field input,.panel:has(> h1:first-child) .line .field select{min-width:0}
+ .panel:has(> h1:first-child) .total{padding:14px 0 4px;border-top:1px solid #e5edf6}
+ .panel:has(> h1:first-child) .scroll{margin-top:12px}
+}
+@media screen and (max-width:760px){
+ .panel:has(> h1:first-child) > .grid:not(.line){grid-template-columns:1fr}
+ .panel:has(> h1:first-child) > .grid:not(.line)>div{padding:13px}
+ .panel:has(> h1:first-child) .line{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:11px}
+ .panel:has(> h1:first-child) .line .field:nth-child(2),.panel:has(> h1:first-child) .line .field:nth-child(3),.panel:has(> h1:first-child) .line .field:nth-child(4){grid-column:span 2}
+ .panel:has(> h1:first-child) .line .field:nth-child(5),.panel:has(> h1:first-child) .line .field:nth-child(6),.panel:has(> h1:first-child) .line .field:nth-child(7){grid-column:span 1}
+}
