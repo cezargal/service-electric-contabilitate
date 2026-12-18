@@ -234,3 +234,57 @@ body{background:var(--invoice-bg);color:#172b45}
 .dashboard-footer small{font-size:10px;color:#8996a8}
 @media(max-width:1100px){.dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.dashboard{gap:15px}.dashboard-heading{align-items:flex-start;flex-direction:column}.dashboard-heading>.btn{width:100%}.dashboard-stats{gap:9px}.dashboard-stat{min-height:118px;padding:14px 13px;border-radius:14px}.dashboard-stat strong{font-size:21px}.dashboard-stat small{font-size:10px}.dashboard-columns{grid-template-columns:1fr;gap:12px}.dashboard-card{padding:16px;border-radius:14px}.dashboard-recent-row{align-items:flex-start}.dashboard-recent-row small{max-width:190px}.dashboard-footer{padding-bottom:24px}}
+
+
+/* Workspace refinement — navigation, header, forms and data surfaces */
+@media screen{
+ .app-top-brand{display:flex;flex-direction:column;gap:2px;min-width:0}
+ .app-top-kicker{font-size:10px;font-weight:900;letter-spacing:.18em;color:#2563eb}
+ .app-top-brand strong{font-size:20px;line-height:1.2;color:#102b4e;letter-spacing:-.45px}
+ .app-top-brand small{font-size:11px;color:#7a8aa0}
+ .shell:has(> header.top) > header.top{border-bottom:1px solid #e6edf5}
+ .shell:has(> header.top) > header.top .btn.secondary{background:#fff;border:1px solid #dce6f1;color:#294c72;box-shadow:0 2px 8px rgba(16,43,78,.04)}
+ .shell:has(> header.top) > .tabs::before{background-size:contain;background-position:center left}
+ .shell:has(> header.top) > .tabs .nav-group-title{margin:0 2px 7px;background:linear-gradient(100deg,#edf3fb,#f8fafd);border-color:#e4ebf4;color:#24486e}
+ .shell:has(> header.top) > .tabs .nav-group-title::before{background:#e5ad2f}
+ .shell:has(> header.top) > .tabs .tab{position:relative;display:flex;align-items:center;min-height:43px}
+ .shell:has(> header.top) > .tabs .tab.active{background:linear-gradient(100deg,#e9f1fb,#f3f7fc);border-color:#dbe7f4;color:#123e70}
+ .shell:has(> header.top) > .tabs .tab.active::after{content:"";position:absolute;right:11px;width:6px;height:6px;border-radius:50%;background:#e5ad2f}
+ .shell:has(> header.top) > section.panel,.shell:has(> header.top) > .grid > .panel{background:#fff}
+ .panel{box-shadow:0 8px 26px rgba(16,43,78,.045)}
+ .panel h1{margin-top:0}
+ .field input::placeholder,.field textarea::placeholder{color:#9aa8b9}
+ .field input:disabled,.field select:disabled,.field textarea:disabled{background:#f4f7fb;color:#718096;cursor:not-allowed}
+ .scroll{border:1px solid #e8eef5;border-radius:12px}
+ .scroll .table{margin:0}
+ .table th:first-child{border-top-left-radius:10px}
+ .table th:last-child{border-top-right-radius:10px}
+ .table tbody tr:last-child td{border-bottom:0}
+ .table td .btn{min-height:36px;padding:8px 11px;font-size:12px;border-radius:8px}
+ .table td .btn:hover{transform:translateY(-1px)}
+ .error,.success{display:flex;align-items:flex-start;gap:9px}
+}
+@media screen and (min-width:1000px){
+ .shell:has(> header.top){margin-left:260px;padding:20px 34px 40px}
+ .shell:has(> header.top) > header.top{min-height:78px;margin-bottom:23px}
+ .shell:has(> header.top) > .tabs{width:248px;padding:18px 13px 22px;background:linear-gradient(180deg,#fff 0%,#fbfcfe 100%)}
+ .shell:has(> header.top) > .tabs::before{height:74px;flex-basis:74px;margin-bottom:18px;background-size:180px auto;background-position:left center}
+ .shell:has(> header.top) > .tabs .nav-group{padding-bottom:14px;margin-bottom:12px}
+ .shell:has(> header.top) > .tabs .tab{padding-right:26px}
+}
+@media screen and (max-width:999px){
+ .app-top-brand strong{font-size:16px}
+ .app-top-brand small{font-size:10px}
+ .shell:has(> header.top) > header.top{border-bottom:1px solid #e6edf5}
+ .shell:has(> header.top) > header.top .btn{min-height:40px;padding:9px 12px;font-size:12px}
+ .tabs .nav-group-title{color:#24486e;background:#edf3fb;border-color:#e4ebf4}
+ .scroll{border-radius:10px}
+}
+@media screen and (max-width:480px){
+ .shell:has(> header.top) > header.top{align-items:center}
+ .app-top-brand strong{font-size:14px}
+ .app-top-brand small{max-width:210px}
+ .shell:has(> header.top) > header.top .btn{font-size:11px;padding:8px 9px}
+ .dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dashboard-stat strong{font-size:18px}
+}
