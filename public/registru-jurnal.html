@@ -15,6 +15,54 @@ h2{font-size:16px;margin:0 0 4px;color:var(--navy)}.muted{font-size:11px;color:v
 @media print{@page{size:A4 portrait;margin:9mm 8mm 12mm}body{background:#fff!important;color:#111!important;font-family:Arial,sans-serif}.wrap{display:none!important}#printArea{display:block!important;font-size:9px;color:#111}#printArea .print-head{position:relative;border-bottom:2px solid #222;padding-bottom:5px;margin-bottom:7px}#printArea h1{font-size:15px;text-align:center;margin:8px 0 3px;color:#111;letter-spacing:.1px}#printArea .print-meta{font-size:9px;line-height:1.35}#printArea .print-period{text-align:center;font-size:9px;margin-bottom:2px}#printArea table{width:100%;border-collapse:collapse;table-layout:fixed}#printArea thead{display:table-header-group}#printArea tfoot{display:table-row-group}#printArea th,#printArea td{border:1px solid #444;padding:3px 4px;font-size:7.5px;vertical-align:middle;overflow-wrap:anywhere}#printArea tbody tr{background:#fff!important}#printArea td:nth-child(4){font-size:7.5px}#printArea th{background:#fff!important;color:#111;text-align:center;font-weight:bold}#printArea td.num{text-align:right;white-space:nowrap}#printArea td.center{text-align:center}#printArea .print-note{margin-top:6px;font-size:8px;color:#333}#printArea .page-number{position:fixed;top:-6mm;right:0;font-size:8px;color:#555}#printArea .page-number:after{content:"Nr. pagina " counter(page)}tr{break-inside:avoid} }
 @media(max-width:850px){.formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics,.balance-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.wrap{padding:14px}.head{display:block}.head-period{display:inline-block;margin-top:12px}.formgrid{grid-template-columns:1fr}.span2{grid-column:span 1}.metrics,.balance-metrics{grid-template-columns:1fr 1fr;gap:8px}.metric{padding:13px;min-height:94px}.metric strong{font-size:19px}.rjip-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.rjip-nav button{width:100%}.period-selector{grid-template-columns:1fr;gap:9px}.period-status{text-align:left}.month-picker input{flex:1;min-width:0}}
+
+/* SERVICE ELECTRIC — identitate vizuală unitară cu aplicația principală */
+@media screen{
+:root{--navy:#102f55;--blue:#1762ad;--bg:#f5f8fc;--text:#172b45;--muted:#64748b;--line:#e5edf6;--green:#16875a;--red:#b42318;--se-gold:#e5ad2f}
+body{background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5}
+.wrap{max-width:1500px;padding:22px 28px 30px}
+.head{padding:8px 2px 15px;margin-bottom:18px;border-bottom:1px solid #e5edf6}
+.head h1{font-size:clamp(25px,2.1vw,32px);font-weight:850;letter-spacing:-.7px;color:var(--navy)}
+.head .sub{font-size:14px;color:var(--muted)}
+.head-period{border-color:var(--line);border-radius:11px;background:#fff;color:#40536b;padding:11px 14px}
+.panel,.metric{border:1px solid var(--line);border-radius:17px;padding:21px;background:#fff;box-shadow:0 7px 24px rgba(16,43,78,.045)}
+.panel{margin-top:16px}
+.metrics{gap:14px}
+.metric{min-height:120px;padding:19px 20px}
+.metric small{font-size:11px;letter-spacing:.04em;color:#718198}
+.metric strong{font-size:clamp(21px,2vw,28px);letter-spacing:-.5px;color:var(--navy)}
+.rjip-nav{gap:7px;margin:0 0 17px;padding:7px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 5px 18px rgba(16,43,78,.04)}
+.rjip-nav button{min-height:42px;padding:10px 15px;border:1px solid transparent;border-radius:10px;background:transparent;color:#40536b;font-size:14px;font-weight:750;transition:background .15s,color .15s}
+.rjip-nav button:hover{background:#eef4ff;color:#175cd3}
+.rjip-nav button.active{background:#eaf1fa;color:#174b82;border-color:#d7e5f7}
+h2{font-size:19px;font-weight:800;letter-spacing:-.25px;color:var(--navy)}
+.muted,.head .sub{color:var(--muted)}
+.period-selector,.register-period{background:#f8fafd;border-color:var(--line);border-radius:13px;padding:15px}
+.period-selector label,.register-period .field label,.field label{font-size:12px;font-weight:750;color:#43566f}
+.month-picker input,.register-period input,.register-period select,.field input,.field select,.field textarea,.filters input,.filters select{min-height:44px;border:1px solid #d5dfec;border-radius:11px;padding:10px 12px;background:#fff;color:var(--text);font:inherit;font-size:14px}
+.field textarea{min-height:90px}
+.month-picker input:focus,.register-period input:focus,.register-period select:focus,.field input:focus,.field select:focus,.field textarea:focus,.filters input:focus,.filters select:focus{outline:none;border-color:#78a5ef;box-shadow:0 0 0 4px #2563eb14}
+.btn{min-height:43px;padding:11px 17px;border:0;border-radius:11px;background:linear-gradient(135deg,#174b82,#1768b5);color:#fff;font-size:14px;font-weight:800;box-shadow:0 4px 12px rgba(23,75,130,.13);transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 6px 15px rgba(23,75,130,.16)}
+.btn.secondary{background:#e8f0fa;color:#174b82;border:1px solid #d3e2f4;box-shadow:none}
+.table th{background:#f6f9fd;color:#718198;font-size:10px;letter-spacing:.35px;padding:12px 10px}
+.table td{font-size:13px;padding:12px 10px;border-bottom:1px solid #edf1f6}
+.table tbody tr:hover{background:#f8fbff}
+.edit-dialog{border:1px solid var(--line);border-radius:17px;box-shadow:0 20px 70px rgba(7,26,56,.22)}
+.tag,.status-tag{border-radius:999px}
+.error{color:#b42318}.success{color:#17663a}
+}
+@media screen and (max-width:850px){
+.wrap{padding:14px}
+.head{padding-bottom:13px}
+.panel{padding:16px;border-radius:15px}
+.metrics,.balance-metrics{gap:9px}
+.metric{padding:14px;min-height:100px}
+.metric strong{font-size:20px}
+.rjip-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.rjip-nav button{width:100%;font-size:13px}
+}
+
 </style>
 </head>
 <body>
