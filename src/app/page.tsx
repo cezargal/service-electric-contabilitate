@@ -655,6 +655,7 @@ export default function Home(){
   <div className="dashboard-columns">
    <section className="dashboard-card"><div className="dashboard-card-heading"><div><h2>Acces rapid</h2><p className="muted">Cele mai folosite operațiuni</p></div></div><div className="dashboard-actions">
     <button onClick={()=>setTab("new")}><span className="dashboard-action-icon">＋</span><span><b>Emitere factură</b><small>Înregistrează o factură nouă</small></span><span className="dashboard-arrow">→</span></button>
+    <button onClick={()=>{setCatalogDraft({categorie:"Servicii",tip:"serviciu",denumire:"",unitate:"serviciu",pret_unitar:"",cota_tva:0,activ:true});setCatalogEditingId("");setFiscalDirectMessage("");setTab("catalog");}}><span className="dashboard-action-icon">＋</span><span><b>Adaugă produs / serviciu</b><small>Deschide direct formularul din catalog</small></span><span className="dashboard-arrow">→</span></button>
     <button onClick={()=>setTab("invoices")}><span className="dashboard-action-icon">▤</span><span><b>Facturi emise</b><small>Consultă și gestionează documentele</small></span><span className="dashboard-arrow">→</span></button>
     <button onClick={()=>setTab("spvStatus")}><span className="dashboard-action-icon">✓</span><span><b>Status SPV</b><small>Verifică răspunsurile ANAF</small></span><span className="dashboard-arrow">→</span></button>
     <button onClick={()=>setTab("rjip")}><span className="dashboard-action-icon">▦</span><span><b>Registru-jurnal</b><small>Încasări și plăți</small></span><span className="dashboard-arrow">→</span></button>
