@@ -350,3 +350,56 @@ body{background:var(--invoice-bg);color:#172b45}
   .panel.no-print .table{min-width:720px}
   .panel.no-print .panel{padding:14px!important}
 }
+
+
+/* Unified SERVICE ELECTRIC workspace pages — visual language aligned with dashboard */
+@media screen{
+ .shell:has(> header.top) > section.panel.no-print{
+  position:relative;min-width:0;padding:26px 28px;
+  background:linear-gradient(180deg,#fff 0%,#fcfdff 100%);
+  border:1px solid #e3ebf5;border-radius:18px;
+  box-shadow:0 8px 26px rgba(16,43,78,.045);
+ }
+ .shell:has(> header.top) > section.panel.no-print > h1,
+ .shell:has(> header.top) > section.panel.no-print > div:first-child h1{
+  display:flex;align-items:center;gap:12px;
+  margin:0 0 9px;padding:0 0 15px;
+  border-bottom:1px solid #e8eef5;
+  color:#102f55;font-size:clamp(24px,2vw,31px);
+  line-height:1.2;font-weight:850;letter-spacing:-.6px;
+ }
+ .shell:has(> header.top) > section.panel.no-print > h1:before,
+ .shell:has(> header.top) > section.panel.no-print > div:first-child h1:before{
+  content:"";display:block;width:5px;height:28px;flex:0 0 5px;
+  border-radius:5px;background:#e5ad2f;
+ }
+ .shell:has(> header.top) > section.panel.no-print > h2{
+  margin:22px 0 12px;color:#173f6e;font-size:19px;font-weight:800;
+ }
+ .shell:has(> header.top) > section.panel.no-print > .panel,
+ .shell:has(> header.top) > section.panel.no-print .panel:not(.no-print){
+  background:#f8fafd;border:1px solid #e5edf6;border-radius:14px;
+  box-shadow:none;
+ }
+ .shell:has(> header.top) > section.panel.no-print .scroll{
+  background:#fff;border:1px solid #e5edf6;border-radius:12px;
+ }
+ .shell:has(> header.top) > section.panel.no-print .table th{
+  background:#f3f7fc;color:#62758e;
+ }
+ .shell:has(> header.top) > section.panel.no-print .table tbody tr:hover{
+  background:#f7faff;
+ }
+ .shell:has(> header.top) > section.panel.no-print button:focus-visible,
+ .shell:has(> header.top) > section.panel.no-print a:focus-visible{
+  outline:3px solid #8bb8f4;outline-offset:2px;
+ }
+ .shell:has(> header.top) > section.panel.no-print .btn.secondary{
+  box-shadow:none;
+ }
+}
+@media screen and (max-width:760px){
+ .shell:has(> header.top) > section.panel.no-print{padding:17px 15px;border-radius:15px}
+ .shell:has(> header.top) > section.panel.no-print > h1,
+ .shell:has(> header.top) > section.panel.no-print > div:first-child h1{font-size:23px}
+}
