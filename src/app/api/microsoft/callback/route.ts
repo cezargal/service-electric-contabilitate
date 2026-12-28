@@ -43,7 +43,7 @@ export async function GET(request: NextRequest) {
     const tokenRes = await fetch(`https://login.microsoftonline.com/${tenantId}/oauth2/v2.0/token`, { method:"POST", headers:{ "Content-Type":"application/x-www-form-urlencoded" }, body, cache:"no-store", signal:AbortSignal.timeout(25000) });
     const tokens = await tokenRes.json();
     if (!tokenRes.ok || !tokens.access_token || !tokens.refresh_token) {
-      console.error("Microsoft OAuth token exchange failed", tokenRes.status, tokens.error || "invalid_response");
+      console.error("Microsoft OAuth token exchange failed", JSON.stringify({status:tokenRes.status,error:tokens.error||"invalid_response",error_codes:tokens.error_codes||[],suberror:tokens.suberror||null,trace_id:tokens.trace_id||null,correlation_id:tokens.correlation_id||null,error_description:tokens.error_description||null}));
       return finish(resultPage("Microsoft nu a emis tokenurile. Verifică Redirect URI și secretul aplicației."));
     }
     const graphRes = await fetch("https://graph.microsoft.com/v1.0/me/drive", { headers:{ Authorization:"Bearer " + tokens.access_token }, cache:"no-store" });
