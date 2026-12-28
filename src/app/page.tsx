@@ -75,7 +75,8 @@ export default function Home(){
   if(invoiceId){openInvoice(invoiceId).then(()=>window.history.replaceState(null,"",window.location.pathname))}
  },[session,mfaState]);
  useEffect(()=>{if(session&&mfaState==="ready"&&tab==="invoices")loadOblioHistory()},[session,mfaState,tab]);
- useEffect(()=>{if(session&&mfaState==="ready"&&tab==="archive"){(async()=>{await loadAnafArchive();if(invoices.length)await archiveFilteredToCloud(invoices,"issued")})()}},[session,mfaState,tab,invoices.length]);
+ useEffect(()=>{if(session&&mfaState==="ready"&&tab==="archive")loadAnafArchive()},[session,mfaState,tab]);
+ useEffect(()=>{if(session&&mfaState==="ready"&&invoices.length)archiveFilteredToCloud(invoices,"issued")},[session,mfaState,invoices.length]);
  useEffect(()=>{if(session&&mfaState==="ready"&&tab==="settings")loadCompanySettings()},[session,mfaState,tab]);
  useEffect(()=>{if(session&&mfaState==="ready"&&(tab==="new"||tab==="fiscal"||tab==="catalog")){loadFiscalCatalog();if(tab==="fiscal")loadFiscalHistory()}},[session,mfaState,tab]);
  useEffect(()=>{
