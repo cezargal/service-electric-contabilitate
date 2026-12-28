@@ -39,6 +39,17 @@ export async function POST(request:NextRequest){
    const {error:updateError}=await supabase.from("microsoft_onedrive_credentials").update({access_token_enc:encrypt(access,encryptionKey),refresh_token_enc:encrypt(refresh,encryptionKey),expires_at:new Date(Date.now()+Number(t.expires_in||3600)*1000).toISOString(),scope:t.scope||row.scope,updated_at:new Date().toISOString()}).eq("id",true);
    if(updateError)throw new Error("Nu am putut reînnoi sesiunea OneDrive.");
   }
+  const segments=onedrivePath.split("/");let parent="";
+  for(const segment of segments.slice(0,-1)){
+   const current=parent?parent+"/"+segment:segment;
+   const lookup=await fetch("https://graph.microsoft.com/v1.0/me/drive/root:/"+graphPath(current),{headers:{Authorization:"Bearer "+access},cache:"no-store",signal:AbortSignal.timeout(25000)});
+   if(lookup.ok){parent=current;continue;}
+   if(lookup.status!==404)throw new Error("Nu am putut verifica folderul OneDrive ("+lookup.status+").");
+   const parentEndpoint=parent?"https://graph.microsoft.com/v1.0/me/drive/root:/"+graphPath(parent)+":/children":"https://graph.microsoft.com/v1.0/me/drive/root/children";
+   const created=await fetch(parentEndpoint,{method:"POST",headers:{Authorization:"Bearer "+access,"Content-Type":"application/json"},body:JSON.stringify({name:segment,folder:{}, "@microsoft.graph.conflictBehavior":"fail"}),cache:"no-store",signal:AbortSignal.timeout(25000)});
+   if(!created.ok&&created.status!==409)throw new Error("Nu am putut crea folderul "+segment+" în OneDrive.");
+   parent=current;
+  }
   const endpoint="https://graph.microsoft.com/v1.0/me/drive/root:/"+graphPath(onedrivePath);
   const existing=await fetch(endpoint,{headers:{Authorization:"Bearer "+access},cache:"no-store",signal:AbortSignal.timeout(25000)});
   if(existing.ok){const item=await existing.json();return NextResponse.json({ok:true,alreadyExists:true,path:onedrivePath,size:item.size||0});}
