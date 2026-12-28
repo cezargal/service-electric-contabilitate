@@ -19,6 +19,7 @@ export async function GET(request: NextRequest) {
   url.searchParams.set("response_mode", "query");
   url.searchParams.set("scope", "openid profile offline_access User.Read Files.ReadWrite");
   url.searchParams.set("state", state);
+  if (request.nextUrl.searchParams.get("format") === "json") { const response = NextResponse.json({ url: url.toString() }); response.cookies.set("microsoft_oauth_state", state, { httpOnly: true, secure: true, sameSite: "lax", path: "/api/microsoft/callback", maxAge: 600 }); response.headers.set("Cache-Control", "no-store"); return response; }
   const response = NextResponse.redirect(url);
   response.cookies.set("microsoft_oauth_state", state, { httpOnly: true, secure: true, sameSite: "lax", path: "/api/microsoft/callback", maxAge: 600 });
   response.headers.set("Cache-Control", "no-store");
