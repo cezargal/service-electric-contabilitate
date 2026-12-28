@@ -50,7 +50,7 @@ export async function GET(request: NextRequest) {
     const drive = await graphRes.json();
     if (!graphRes.ok || !drive.id) return finish(resultPage("Autorizarea a reușit, dar OneDrive nu a putut fi identificat."));
     const supabase = createClient(supabaseUrl, serviceKey, { auth:{ persistSession:false, autoRefreshToken:false } });
-    const { error: saveError } = await supabase.from("microsoft_onedrive_credentials").upsert({
+    const { error: saveError } = await supabase.schema("contabilitate").from("microsoft_onedrive_credentials").upsert({
       id: true, drive_id: drive.id, drive_type: drive.driveType || null,
       access_token_enc: encrypt(tokens.access_token, encryptionKey),
       refresh_token_enc: encrypt(tokens.refresh_token, encryptionKey),
