@@ -3,8 +3,6 @@ import { createDecipheriv, createCipheriv, randomBytes } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { authorizeOwner } from "@/lib/owner-auth";
 
-export const runtime = "nodejs";
-
 function decrypt(value: string, keyHex: string) {
   const key = Buffer.from(keyHex, "hex");
   if (key.length !== 32) throw new Error("Cheia de criptare OneDrive nu este validă.");
