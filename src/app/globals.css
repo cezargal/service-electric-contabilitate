@@ -403,3 +403,74 @@ body{background:var(--invoice-bg);color:#172b45}
  .shell:has(> header.top) > section.panel.no-print > h1,
  .shell:has(> header.top) > section.panel.no-print > div:first-child h1{font-size:23px}
 }
+
+
+/* SERVICE ELECTRIC 2027 — cohesive premium workspace refinement */
+:root{
+ --se-ink:#142b45;--se-navy:#102f55;--se-blue:#1762ad;--se-gold:#dca72c;
+ --se-canvas:#f3f6fb;--se-line:#e4ebf3;--se-muted:#6b7b90;
+}
+@media screen{
+ html{scroll-behavior:smooth}
+ body{background:radial-gradient(ellipse at 82% 0%,rgba(218,232,250,.42),transparent 38%),var(--se-canvas);color:var(--se-ink)}
+ .shell:has(> header.top){min-height:100vh}
+ .shell:has(> header.top) > header.top{
+  background:rgba(243,246,251,.9);backdrop-filter:blur(16px);
+  border-bottom:1px solid rgba(220,230,241,.85);
+ }
+ .app-top-brand strong{letter-spacing:-.65px}
+ .shell:has(> header.top) > .tabs{
+  background:linear-gradient(180deg,#fff 0%,#fbfcfe 100%);
+  border-right:1px solid #e4ebf3;box-shadow:5px 0 24px rgba(17,45,77,.045)
+ }
+ .shell:has(> header.top) > .tabs .nav-group-title{
+  color:#718198;background:transparent;border:0;padding:12px 12px 5px;
+  font-size:10px;letter-spacing:.13em
+ }
+ .shell:has(> header.top) > .tabs .nav-group-title::before{height:12px;background:var(--se-gold)}
+ .shell:has(> header.top) > .tabs .tab{
+  color:#42566f;border-radius:10px;border-left:3px solid transparent;
+  font-size:14px;font-weight:650;transition:all .16s ease
+ }
+ .shell:has(> header.top) > .tabs .tab:hover{background:#f1f6fc;color:#174b82;transform:translateX(2px)}
+ .shell:has(> header.top) > .tabs .tab.active{
+  color:#123e70;background:#eaf1fa;border-color:#dbe7f4;
+  border-left-color:var(--se-gold);font-weight:800
+ }
+ .shell:has(> header.top) > section.panel.no-print{
+  border-color:#e2eaf3;box-shadow:0 10px 32px rgba(16,43,78,.045)
+ }
+ .dashboard{gap:20px}
+ .dashboard-heading{padding:10px 2px 6px}
+ .dashboard-eyebrow{color:#8a671b}
+ .dashboard-stat,.dashboard-card{border-color:#e2eaf3;box-shadow:0 8px 26px rgba(16,43,78,.04)}
+ .dashboard-stat{background:linear-gradient(150deg,#fff 0%,#fbfdff 100%)}
+ .dashboard-stat:after{background:radial-gradient(circle,rgba(218,232,250,.8) 0%,rgba(220,234,255,0) 72%)}
+ .dashboard-action-icon{background:#edf3fb;color:#174b82}
+ .dashboard-actions button:hover{border-color:#d8e5f3}
+ .panel,.dashboard-card,.dashboard-stat{transition:box-shadow .18s ease,border-color .18s ease}
+ .scroll{box-shadow:0 2px 8px rgba(16,43,78,.018)}
+ .table tbody tr{transition:background .12s ease}
+ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+  outline:3px solid rgba(64,135,220,.32);outline-offset:2px
+ }
+}
+@media screen and (max-width:999px){
+ .shell:has(> header.top) > .tabs{
+  box-shadow:0 5px 18px rgba(16,43,78,.045);
+  border:1px solid #e4ebf3
+ }
+ .shell:has(> header.top) > .tabs .nav-group-title{background:#f5f8fc;border-radius:7px}
+}
+@media screen and (max-width:600px){
+ .dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dashboard-stat{min-height:112px}
+ .dashboard-stat-label{font-size:11px}
+ .dashboard-stat strong{font-size:clamp(17px,5vw,21px)}
+ .dashboard-heading h1{font-size:27px}
+ .dashboard-card-heading{align-items:flex-start}
+ .shell:has(> header.top) > section.panel.no-print{padding:15px 13px}
+}
+@media (prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
